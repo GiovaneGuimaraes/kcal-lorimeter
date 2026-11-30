@@ -26,6 +26,13 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na
 - **Aviso no web**: `accessibilityElementsHidden` nos `Svg` de `src/app/index.tsx` (PR #3) gera warning do React no web. Só se H-014 aprovar web.
 - **`/perfil`**: zerar `erroCarga` quando a releitura no foco dá certo. Baixa.
 
+## Achados da onda 3 (2026-11-30)
+
+- **Painel em dia passado** mostra "CONSUMIDO HOJE: …" no herói (texto da PR #3). Trocar por "CONSUMIDO NO DIA". Baixa.
+- **`GET /profile` que falhou no login** não é tentado de novo na sessão; o gate só se refaz no próximo boot/login. Avaliar retry. Baixa.
+- **Card de peso**: se o recarregamento no foco falha depois de um sucesso, troca a lista boa pelo peso do perfil (some a variação); manter a última lista. Baixa.
+- **Virada da meia-noite com o app aberto**: o painel guarda a data em estado e o card some até navegar. Baixa.
+
 ## Decisões de produto pendentes de brief
 
 - **Quantidade não dita na fala** ("comi frango"): hoje o prompt da extração devolve `quantidade: 1, unidade: "unidade"` como sentinela, indistinguível de "1 ovo". Falta: decidir se o contrato ganha `quantidade` opcional para a tela de revisão pedir o peso (sugestão do revisor da T-010).

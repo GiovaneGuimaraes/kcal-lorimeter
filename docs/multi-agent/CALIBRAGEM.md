@@ -39,6 +39,7 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 | T-033 gate do onboarding | média→alta | Opus 5.5 | 2 | 0 — setProfile de sessão antiga travava o gate (corrigido antes do merge) |
 | T-034 a T-036 telas | média (3 juntas) | Opus 5.5 | 3 | 1 — origem "sugerida" por igualdade de números, não por "não editou"; teste de data local sem relógio fixo |
 | T-037 perfil | média | Sonnet 5.5 | 2 | 1 — erro de coerência em campo oculto descartado em silêncio |
+| T-038 card de peso (+ gate, passo 2, pular) | baixa→alta (com gate) | Opus 5.5 | 2 | 0 — 5 sugestões; 2 aplicadas (rótulo "Pular este passo", rodapé bloqueado ao pular) |
 
 ## Onde as reprovações caem
 

@@ -7,7 +7,7 @@ trabalho é feito: [`docs/multi-agent/README.md`](docs/multi-agent/README.md).
 
 ## Estado
 
-**MVP + visual D "Cartaz" integrados (T-001 a T-024); onboarding em andamento (T-026+, `docs/ONBOARDING.md`).** Tokens e componentes em
+**MVP + visual D "Cartaz" integrados (T-001 a T-024); onboarding (T-026 a T-038, `docs/ONBOARDING.md`) nas PRs #4–#6 e na PR 3 do onboarding.** Tokens e componentes em
 `packages/mobile/src/ui/{theme,components,choice,logo}.tsx`; telas só compõem (nada de cor solta). Monorepo pnpm (Node 22+, pnpm 10), comandos na raiz:
 
 | Comando | O que faz |
