@@ -46,6 +46,49 @@ describe("MetaScreen", () => {
     });
   });
 
+  it("vigenteDesde e o GET usam a data LOCAL, não a UTC (22:30 em São Paulo = dia seguinte em UTC)", async () => {
+    jest.useFakeTimers({
+      now: new Date("2026-11-13T01:30:00.000Z"),
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "requestIdleCallback",
+        "cancelIdleCallback",
+        "setImmediate",
+        "clearImmediate",
+        "setInterval",
+        "clearInterval",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    try {
+      // O fuso dos testes (jest.global-setup.js) é America/Sao_Paulo: UTC já é dia 13.
+      expect(new Date().toISOString().slice(0, 10)).toBe("2026-11-13");
+      const fetchMock = mockFetch().mockImplementation(async (_url: string, init: RequestInit) =>
+        init.method === "PUT"
+          ? jsonResponse(200, { ...GOAL, vigenteDesde: "2026-11-12" })
+          : jsonResponse(200, GOAL),
+      );
+      await render(<MetaScreen />);
+      const user = userEvent.setup();
+
+      await screen.findByDisplayValue("2000");
+      expect(callsTo(fetchMock, "GET", "/goals?data=2026-11-12")).toHaveLength(1);
+      await user.press(screen.getByRole("button", { name: /salvar meta/i }));
+
+      await waitFor(() => expect(callsTo(fetchMock, "PUT", "/goals")).toHaveLength(1));
+      const [init] = callsTo(fetchMock, "PUT", "/goals");
+      expect(JSON.parse(init?.body as string)).toMatchObject({ vigenteDesde: "2026-11-12" });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("com meta vigente, preenche os campos", async () => {
     mockFetch().mockResolvedValue(jsonResponse(200, GOAL));
     await render(<MetaScreen />);
