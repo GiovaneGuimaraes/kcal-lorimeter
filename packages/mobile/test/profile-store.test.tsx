@@ -137,6 +137,34 @@ describe("ProfileProvider", () => {
     expect(callsTo(fetchMock, "GET", "/profile")).toHaveLength(2);
   });
 
+  it("troca de conta: setProfile guardado da sessão A não mexe no perfil de B", async () => {
+    const AUTH_B = {
+      token: "token-de-teste-b",
+      user: { id: "u2", email: "outra@exemplo.com", nome: "Outra Pessoa" },
+    };
+    getItem.mockResolvedValue(JSON.stringify(AUTH));
+    const fetchMock = mockFetch().mockResolvedValue(jsonResponse(200, PERFIL_VAZIO));
+    const { result } = await renderHook(useBoth, { wrapper: Providers });
+    await waitFor(() => expect(result.current.profile.profile).toEqual(PERFIL_VAZIO));
+    const setProfileDeA = result.current.profile.setProfile;
+
+    await act(() => result.current.session.signOut());
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/auth/login") ? jsonResponse(200, AUTH_B) : jsonResponse(200, PERFIL_COMPLETO),
+    );
+    await act(() =>
+      result.current.session.signIn({ email: "outra@exemplo.com", senha: "senha-de-teste" }),
+    );
+    await waitFor(() => expect(result.current.profile.profile).toEqual(PERFIL_COMPLETO));
+
+    await act(async () => setProfileDeA(PERFIL_PULADO));
+
+    expect(result.current.session.token).toBe(AUTH_B.token);
+    expect(result.current.profile.status).toBe("ready");
+    expect(result.current.profile.profile).toEqual(PERFIL_COMPLETO);
+    expect(result.current.profile.pendente).toBe(true);
+  });
+
   it("nada do perfil vai para o SecureStore", async () => {
     getItem.mockResolvedValue(null);
     mockFetch().mockImplementation(async (url: string) =>
