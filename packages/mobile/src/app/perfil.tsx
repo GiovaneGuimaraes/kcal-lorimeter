@@ -47,6 +47,8 @@ const c = theme.color;
 export const AVISO_ESTIMATIVA =
   "Esta é uma estimativa a partir de fórmulas usadas por nutricionistas. Não substitui orientação de um profissional de saúde.";
 
+const ERRO_PERFIL = "Não foi possível carregar o seu perfil.";
+
 /** Quantas pesagens da janela de 30 dias a lista mostra (mais recentes primeiro). */
 const PESAGENS_VISIVEIS = 7;
 
@@ -271,7 +273,7 @@ export default function PerfilScreen() {
 
         {!profile || !rascunho ? (
           <View style={styles.bloco}>
-            <ErrorMessage>{"Não foi possível carregar o seu perfil."}</ErrorMessage>
+            <ErrorMessage>{ERRO_PERFIL}</ErrorMessage>
             <Button title="Tentar de novo" variant="secondary" onPress={() => void refresh()} />
           </View>
         ) : (
