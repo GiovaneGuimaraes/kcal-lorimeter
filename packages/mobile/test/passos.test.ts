@@ -43,6 +43,9 @@ describe("navegação entre os passos do onboarding", () => {
   it("ritmo rápido só para perder", () => {
     expect(ritmoOpcoes("perder").map((o) => o.value)).toEqual(["lento", "padrao", "rapido"]);
     expect(ritmoOpcoes("ganhar").map((o) => o.value)).toEqual(["lento", "padrao"]);
+    expect(ritmoOpcoes("manter")).toEqual([]);
+    expect(ritmoOpcoes("acompanhar")).toEqual([]);
+    expect(ritmoOpcoes(null)).toEqual([]);
   });
 });
 

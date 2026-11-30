@@ -12,7 +12,7 @@ import {
 } from "@kcal/shared";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { errorMessage } from "../api/client";
 import { getGoal } from "../api/goals";
@@ -25,17 +25,10 @@ import {
 } from "../api/profile";
 import { useSession } from "../auth/session";
 import { addDays, todayLocal } from "../day/dates";
-import {
-  ATIVIDADE_OPTIONS,
-  brToIso,
-  isoToBr,
-  isoToDayMonth,
-  OBJETIVO_OPTIONS,
-  ritmoOptions,
-  SEXO_OPTIONS,
-} from "../profile/perfil-format";
+import { ATIVIDADE_OPCOES, OBJETIVO_OPCOES, ritmoOpcoes, SEXO_OPCOES } from "../onboarding/passos";
+import { brToIso, isoToBr, isoToDayMonth } from "../profile/perfil-format";
 import { useProfile } from "../profile/profile-store";
-import { SegmentedRow } from "../ui/choice";
+import { OptionList, SegmentedRow } from "../ui/choice";
 import { Button, ErrorMessage, Field, TopBar } from "../ui/components";
 import { formatGrams, formatKcal, parseNumber } from "../ui/format";
 import { textStyles, theme } from "../ui/theme";
@@ -272,7 +265,7 @@ export default function PerfilScreen() {
   }
 
   const ocupado = salvando || pesando;
-  const opcoesRitmo = ritmoOptions(rascunho?.objetivo ?? null);
+  const opcoesRitmo = ritmoOpcoes(rascunho?.objetivo);
   const comAlvo = rascunho?.objetivo === "perder" || rascunho?.objetivo === "ganhar";
   // Campos com `ErrorMessage`/`error` visível agora; erro de qualquer outro campo vai para o geral.
   const visiveis = new Set(["objetivo", "alturaCm", "nascimento", "sexoCalculo", "atividade"]);
@@ -316,7 +309,7 @@ export default function PerfilScreen() {
             </Text>
             <SegmentedRow
               label="Objetivo"
-              options={OBJETIVO_OPTIONS}
+              options={OBJETIVO_OPCOES}
               value={rascunho.objetivo}
               onChange={(v) => mudar("objetivo", v)}
               disabled={ocupado}
@@ -341,7 +334,7 @@ export default function PerfilScreen() {
             />
             <SegmentedRow
               label="Sexo para o cálculo"
-              options={SEXO_OPTIONS}
+              options={SEXO_OPCOES}
               value={rascunho.sexoCalculo}
               onChange={(v) => mudar("sexoCalculo", v)}
               disabled={ocupado}
@@ -458,7 +451,7 @@ export default function PerfilScreen() {
   );
 }
 
-/** Cinco níveis de atividade em lista vertical (não cabem numa faixa só). */
+/** Cinco níveis de atividade: a mesma lista (rótulos e descrições) do passo 4 do onboarding. */
 function AtividadeList(props: {
   value: Atividade | null;
   onChange(v: Atividade): void;
@@ -467,23 +460,13 @@ function AtividadeList(props: {
   return (
     <View style={styles.atividade}>
       <Text style={styles.rotulo}>Atividade</Text>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Atividade" style={styles.opcoes}>
-        {ATIVIDADE_OPTIONS.map((opt, i) => {
-          const checked = opt.value === props.value;
-          return (
-            <Pressable
-              key={opt.value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked, disabled: !!props.disabled }}
-              disabled={props.disabled}
-              onPress={() => props.onChange(opt.value)}
-              style={[styles.opcao, i > 0 && styles.opcaoDivisoria, checked && styles.opcaoMarcada]}
-            >
-              <Text style={styles.opcaoTexto}>{opt.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <OptionList
+        label="Atividade"
+        options={ATIVIDADE_OPCOES}
+        value={props.value}
+        onChange={props.onChange}
+        disabled={props.disabled}
+      />
     </View>
   );
 }
@@ -517,9 +500,4 @@ const styles = StyleSheet.create({
   },
   atividade: { gap: 6 },
   rotulo: { ...textStyles.label, color: c.ink },
-  opcoes: { borderWidth: theme.border.heavy, borderColor: c.ink, borderRadius: theme.radius },
-  opcao: { minHeight: theme.touch, justifyContent: "center", paddingHorizontal: 12 },
-  opcaoDivisoria: { borderTopWidth: theme.border.heavy, borderColor: c.ink },
-  opcaoMarcada: { backgroundColor: c.accent },
-  opcaoTexto: { ...textStyles.label, color: c.ink },
 });

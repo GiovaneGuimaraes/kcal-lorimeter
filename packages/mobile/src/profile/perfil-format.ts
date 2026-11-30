@@ -1,45 +1,7 @@
-import type { Atividade, Objetivo, Ritmo, SexoCalculo } from "@kcal/shared";
-
-/** Textos da tela de perfil. Sem `Intl`: nomes fixos (mesma ideia de `day/dates.ts`). */
-
-export const OBJETIVO_OPTIONS: { value: Objetivo; label: string }[] = [
-  { value: "perder", label: "Perder" },
-  { value: "manter", label: "Manter" },
-  { value: "ganhar", label: "Ganhar" },
-  { value: "acompanhar", label: "Só acompanhar" },
-];
-
-export const SEXO_OPTIONS: { value: SexoCalculo; label: string }[] = [
-  { value: "feminino", label: "Feminino" },
-  { value: "masculino", label: "Masculino" },
-  { value: "nao_informado", label: "Prefiro não informar" },
-];
-
-export const ATIVIDADE_OPTIONS: { value: Atividade; label: string }[] = [
-  { value: "sedentario", label: "Sedentário" },
-  { value: "leve", label: "Leve" },
-  { value: "moderado", label: "Moderado" },
-  { value: "alto", label: "Alto" },
-  { value: "muito_alto", label: "Muito alto" },
-];
-
-/** Ritmo existe só para perder (3 opções) e ganhar (2); manter/acompanhar não têm. */
-export function ritmoOptions(objetivo: Objetivo | null): { value: Ritmo; label: string }[] {
-  if (objetivo === "perder") {
-    return [
-      { value: "lento", label: "Lento" },
-      { value: "padrao", label: "Padrão" },
-      { value: "rapido", label: "Rápido" },
-    ];
-  }
-  if (objetivo === "ganhar") {
-    return [
-      { value: "lento", label: "Lento" },
-      { value: "padrao", label: "Padrão" },
-    ];
-  }
-  return [];
-}
+/**
+ * Datas da tela de perfil. Sem `Intl` (mesma ideia de `day/dates.ts`). Os rótulos de objetivo,
+ * sexo, atividade e ritmo vêm de `onboarding/passos.ts` (uma fonte só para as duas telas).
+ */
 
 /** `1990-05-20` → `20/05/1990`. */
 export function isoToBr(iso: string | null): string {

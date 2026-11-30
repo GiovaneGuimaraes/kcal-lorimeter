@@ -135,8 +135,14 @@ export const SEXO_OPCOES: readonly { value: SexoCalculo; label: string }[] = [
   { value: "nao_informado", label: "Prefiro não dizer" },
 ];
 
-/** Ritmo por objetivo: rápido só para perder (§ 1). */
-export function ritmoOpcoes(objetivo: Objetivo): readonly { value: Ritmo; label: string }[] {
+/**
+ * Ritmo por objetivo (§ 1): perder tem lento/padrão/rápido, ganhar lento/padrão; manter, acompanhar
+ * ou sem objetivo não têm ritmo (lista vazia).
+ */
+export function ritmoOpcoes(
+  objetivo: Objetivo | null | undefined,
+): readonly { value: Ritmo; label: string }[] {
+  if (!temPassoAlvo(objetivo)) return [];
   const base: { value: Ritmo; label: string }[] = [
     { value: "lento", label: "Lento" },
     { value: "padrao", label: "Padrão" },
