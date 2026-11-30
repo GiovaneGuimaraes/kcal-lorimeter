@@ -30,6 +30,9 @@ function ajustePara(objetivo: Objetivo, ritmo: Ritmo | null | undefined): number
   return tabela[ritmo ?? RITMO_PADRAO] ?? tabela[RITMO_PADRAO] ?? 0;
 }
 
+/** Ritmos válidos (o enum completo; `ganhar` + `rapido` é válido e cai em `padrao`). */
+const RITMOS: Readonly<Record<Ritmo, true>> = { lento: true, padrao: true, rapido: true };
+
 const arredondar10 = (kcal: number): number => roundHalfUp(kcal / 10, 0) * 10;
 
 /** kcal-alvo a partir do gasto, com ajuste por objetivo/ritmo e piso de segurança. */
@@ -38,6 +41,7 @@ export function kcalAlvo({ gasto, tmb, objetivo, ritmo, sexo }: KcalAlvoInput): 
   assertPositivo(tmb, "TMB");
   assertChave(AJUSTE_PCT, objetivo, "Objetivo");
   assertChave(PISO_ABSOLUTO_KCAL, sexo, "Sexo");
+  if (ritmo !== null && ritmo !== undefined) assertChave(RITMOS, ritmo, "Ritmo");
 
   const pisoKcal = Math.max(tmb, PISO_ABSOLUTO_KCAL[sexo]);
   if (objetivo === "perder" && pisoKcal >= gasto) {

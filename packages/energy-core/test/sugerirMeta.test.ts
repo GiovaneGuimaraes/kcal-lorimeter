@@ -322,6 +322,25 @@ describe("sugerirMeta — faltando", () => {
     });
   });
 
+  it.each(["", "   ", "\t"])(
+    "nascimento %p (vazio/só espaços) conta como faltando",
+    (nascimento) => {
+      expect(
+        sugerirMeta(
+          {
+            objetivo: "manter",
+            alturaCm: 165,
+            nascimento,
+            sexoCalculo: "feminino",
+            atividade: "leve",
+          },
+          70,
+          HOJE,
+        ),
+      ).toEqual({ tipo: "faltando", faltando: ["nascimento"] });
+    },
+  );
+
   it("faltando vem antes da checagem de idade", () => {
     expect(
       sugerirMeta(

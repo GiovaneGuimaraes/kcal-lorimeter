@@ -55,7 +55,9 @@ export interface MetaIndisponivel {
 
 export type ResultadoSugestao = SugestaoMeta | MetaFaltando | MetaIndisponivel;
 
-const ausente = (v: unknown): boolean => v === null || v === undefined;
+/** Nulo, indefinido ou string vazia/só espaços (ex.: nascimento "" vindo de um formulário). */
+const ausente = (v: unknown): boolean =>
+  v === null || v === undefined || (typeof v === "string" && v.trim() === "");
 
 /**
  * Compõe idade → TMB → gasto → kcal-alvo → macros. A checagem de campo faltando vem antes da de

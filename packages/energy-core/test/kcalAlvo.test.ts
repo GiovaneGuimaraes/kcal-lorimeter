@@ -1,4 +1,4 @@
-import { EnergyInputError, kcalAlvo, type Objetivo } from "../src";
+import { EnergyInputError, kcalAlvo, type Objetivo, type Ritmo } from "../src";
 
 // Caso 1: fem, TMB 1420,25, gasto 2201,3875; piso = max(1420,25; 1200) = 1420,25.
 const CASO1 = { gasto: 2201.3875, tmb: 1420.25, sexo: "feminino" as const };
@@ -166,4 +166,14 @@ describe("kcalAlvo — entradas inválidas", () => {
       kcalAlvo({ gasto: 2000, tmb: 1000, sexo: "feminino", objetivo: "secar" as Objetivo }),
     ).toThrow(EnergyInputError);
   });
+
+  it.each<Objetivo>(["perder", "ganhar", "manter", "acompanhar"])(
+    "ritmo fora do enum com %s → EnergyInputError",
+    (objetivo) => {
+      expect(() => kcalAlvo({ ...CASO1, objetivo, ritmo: "xyz" as Ritmo })).toThrow(
+        EnergyInputError,
+      );
+      expect(() => kcalAlvo({ ...CASO1, objetivo, ritmo: "" as Ritmo })).toThrow(EnergyInputError);
+    },
+  );
 });
