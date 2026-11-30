@@ -1,7 +1,7 @@
 import { formatMacros, roundHalfUp } from "@kcal/nutrition-core";
 import type { DaySummaryDto, EntryDto, GoalDto, Macros, MealKind } from "@kcal/shared";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   type DimensionValue,
@@ -23,9 +23,10 @@ const c = theme.color;
 /**
  * Painel do dia no visual D (docs/HANDOFF-DESIGN-D.md § 2.4.3): navegação de dia, bloco herói com
  * as kcal que ainda cabem, grade de macros e lançamentos por refeição (tocar abre o editor).
- * Recarrega ao ganhar foco (ex.: voltar da revisão ou do lançamento manual).
+ * Recarrega ao ganhar foco (ex.: voltar da revisão ou do lançamento manual). `cardHoje` (o card de
+ * peso, montado pela tela) aparece abaixo dos macros só no dia de hoje.
  */
-export function DayPanel() {
+export function DayPanel({ cardHoje }: { cardHoje?: ReactNode }) {
   const hoje = todayLocal();
   const [data, setData] = useState(hoje);
   const [day, setDay] = useState<DaySummaryDto | null>(null);
@@ -95,6 +96,7 @@ export function DayPanel() {
         <>
           <Hero day={doDia} />
           <MacroGrid consumido={doDia.consumido} meta={doDia.meta} />
+          {data === hoje ? cardHoje : null}
           <View style={styles.meals}>
             {doDia.refeicoes.map((grupo) => {
               const vazia = grupo.entradas.length === 0;
