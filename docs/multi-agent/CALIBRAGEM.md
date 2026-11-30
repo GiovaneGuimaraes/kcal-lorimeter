@@ -32,6 +32,10 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 | T-026 energy-core | alta | Opus 5.5 | 1 | 0 — revisor Opus refez as contas; spike tinha caso 1 errado (pego pelo orquestrador) |
 | T-027 shared perfil | média | Sonnet 5.5 | 1 | 0 — 7 sugestões (refines do Zod 4 rodam após falha) |
 | T-028 migração 0001 | alta | Opus 5.5 | 1 | 0 — executor achou SQL quebrado do drizzle-kit (recriação com CHECK) |
+| T-029 profile-core | alta | Opus 5.5 | 3 | 1 — pesagem deixava o perfil incoerente e travava todo PATCH (achado do próprio executor; regra "erro novo ou em campo enviado") |
+| T-030 goals-core sugestão | média | Sonnet 5.5 | 2 | 0 — 4 testes extras pedidos (idade > 100, schema estrito, origem default, ritmo) |
+| T-031 rotas /profile | média | Sonnet 5.5 | 1 | 0 — 3 sugestões (schema do 400 de coerência no shared, data local no app) |
+| T-032 rota sugestão | média | Sonnet 5.5 | 2 | 1 — data de nascimento fixa no teste (envelhece em 2028) e 29/02 |
 
 ## Onde as reprovações caem
 
@@ -45,6 +49,9 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 > entre N arquivos**, onde lint, build e suíte passam verdes com o código errado. A hipótese para
 > este repo: o equivalente aqui é o **fluxo de gravação/upload no app Expo** e a **tela de
 > revisão** (estado assíncrono). Confirmar ou derrubar com dados.
+
+> **Onda 1b (2026-11-29).** As duas reprovações caíram em **estado entre funções** (pesagem × PATCH
+> do perfil) e **teste dependente do relógio**, não em cálculo. Sonnet segurou bem as rotas.
 
 ## Versões dos prompts
 

@@ -14,8 +14,16 @@
 Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a. PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
 Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM; dado inventado em teste.
 
+**Contratos da 1b que o app (T-033+) precisa respeitar** (vêm das revisões):
+- `PATCH /profile` manda **só os campos alterados**: um erro de coerência bloqueia se for novo ou se
+  o campo dele foi enviado. Reenviar um `pesoAlvoKg` que ficou incoerente depois de uma pesagem é
+  recusado (400 `{erro, erros:[{campo, mensagem}]}`); o perfil deve oferecer mudar ou limpar o alvo.
+- Toda chamada que depende de "hoje" (`POST /profile/weights`, `GET /goals/suggestion`) manda
+  `data` local (`todayLocal()`); o default da API é UTC.
+- O tipo do 400 de coerência está declarado só na rota; se o app precisar, mova para `@kcal/shared`.
+
 ### T-029 — `@kcal/profile-core`: perfil, estado do onboarding, pesagens
-- **Status**: PENDENTE · **Complexidade**: alta · **Depende de**: T-027, T-028
+- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: alta · **Depende de**: T-027, T-028
 - **Objetivo**: funções do § 5 "Cores" (upsert parcial, concluir/pular, pesagem por dia).
 - **Propósito**: uma fonte de verdade por pessoa, isolada por `user_id`.
 - **Fora de escopo**: cálculo de meta, rotas.
@@ -24,7 +32,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1.
 
 ### T-030 — `goals-core`: `origem` e `suggestGoalForUser`
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-026, T-029
+- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-026, T-029
 - **Objetivo**: `setGoal`/`toGoal` com `origem`; sugestão = perfil + última pesagem + `sugerirMeta`.
 - **Propósito**: sugestão calculada no servidor a partir do que está salvo, sem gravar meta.
 - **Fora de escopo**: rotas.
@@ -33,7 +41,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1.
 
 ### T-031 — Rotas `/profile`, `/profile/onboarding`, `/profile/weights`
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-029
+- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-029
 - **Objetivo**: rotas do § 5 espelhando `goals.ts`.
 - **Propósito**: o app salva cada passo e as pesagens.
 - **Fora de escopo**: sugestão, telas.
@@ -42,7 +50,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1 e 2 (curl PATCH + GET).
 
 ### T-032 — `GET /goals/suggestion` e `origem` no `PUT /goals`
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-030
+- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-030
 - **Objetivo**: sugestão 200 / 409 `faltando` / 422 idade; PUT aceita `origem`.
 - **Propósito**: o app mostra a sugestão e grava pelo caminho de hoje.
 - **Fora de escopo**: `GET /goals` (404 sem meta continua).
