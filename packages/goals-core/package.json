@@ -21,6 +21,9 @@
   },
   "dependencies": {
     "@kcal/db": "workspace:*",
+    "@kcal/energy-core": "workspace:*",
+    "@kcal/profile-core": "workspace:*",
+    "@kcal/shared": "workspace:*",
     "drizzle-orm": "^0.45.4"
   }
 }

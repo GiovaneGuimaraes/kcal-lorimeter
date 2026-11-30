@@ -1,4 +1,5 @@
 import { type Db, dailyGoals } from "@kcal/db";
+import type { OrigemMeta } from "@kcal/shared";
 import { toGoal } from "./toGoal";
 import type { Goal } from "./types";
 
@@ -9,6 +10,8 @@ export interface SetGoalInput {
   gorduraG: number;
   /** Data ISO `yyyy-mm-dd`. Ausente → `hoje`. */
   vigenteDesde?: string | undefined;
+  /** Default `manual`. */
+  origem?: OrigemMeta | undefined;
 }
 
 export interface SetGoalOptions {
@@ -36,6 +39,7 @@ export function setGoal(
       carboG: input.carboG,
       gorduraG: input.gorduraG,
       vigenteDesde: input.vigenteDesde ?? hoje,
+      origem: input.origem ?? "manual",
     })
     .returning()
     .get();
