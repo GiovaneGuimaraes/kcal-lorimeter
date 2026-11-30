@@ -19,7 +19,12 @@ export type ProfileContextValue = {
   profile: ProfileDto | null;
   /** `loading` só enquanto o primeiro `GET /profile` da sessão não voltou. */
   status: ProfileStatus;
-  /** Onboarding ainda não concluído nem pulado. Falha no `GET /profile` → `false`. */
+  /**
+   * Onboarding ainda não concluído nem pulado. Decidido na **primeira carga da sessão** (boot ou
+   * login); depois só pode ir de `true` para `false` (pular/concluir via `setProfile`). Falha no
+   * `GET /profile` → `false`, e um `refresh()`/`setProfile` posterior com perfil pendente **não**
+   * ejeta a pessoa para o onboarding no meio do uso.
+   */
   pendente: boolean;
   /** Busca o perfil de novo. Rejeita se a chamada falhar (o perfil anterior fica). */
   refresh(): Promise<void>;
@@ -29,8 +34,18 @@ export type ProfileContextValue = {
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
 
-/** Resultado do `GET /profile` para um token: o perfil, ou `null` se a chamada falhou. */
-type Loaded = { token: string; profile: ProfileDto | null };
+/**
+ * Estado do perfil para um token: o perfil (`null` se o primeiro `GET /profile` falhou) e a decisão
+ * do gate (`pendente`), tomada na primeira carga e que depois só pode virar `false`.
+ */
+type Loaded = { token: string; profile: ProfileDto | null; pendente: boolean };
+
+/** Novo estado com `profile`: na primeira carga do token decide `pendente`; depois só deixa de ser. */
+function proximo(anterior: Loaded | null, token: string, profile: ProfileDto): Loaded {
+  const pendente =
+    anterior?.token === token ? anterior.pendente && isPendente(profile) : isPendente(profile);
+  return { token, profile, pendente };
+}
 
 /**
  * Perfil da pessoa (fonte: `GET /profile`), dentro do `SessionProvider`. Busca quando a sessão fica
@@ -48,7 +63,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const fetchFor = useCallback(async (forToken: string): Promise<void> => {
     const profile = await profileApi.getProfile();
-    if (tokenRef.current === forToken) setLoaded({ token: forToken, profile });
+    if (tokenRef.current === forToken) setLoaded((ant) => proximo(ant, forToken, profile));
   }, []);
 
   const activeToken = sessionStatus === "signedIn" ? token : null;
@@ -60,7 +75,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
     fetchFor(activeToken).catch(() => {
       // Falha (rede, servidor): não trava o app; trata como não pendente e tenta no próximo boot.
-      if (tokenRef.current === activeToken) setLoaded({ token: activeToken, profile: null });
+      if (tokenRef.current === activeToken) {
+        setLoaded({ token: activeToken, profile: null, pendente: false });
+      }
     });
   }, [activeToken, fetchFor]);
 
@@ -73,7 +90,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       // Mesma guarda do `fetchFor`: um `setProfile` guardado de outra sessão (logout + login com
       // outra conta) não pode gravar o perfil com o token antigo.
       if (activeToken && tokenRef.current === activeToken) {
-        setLoaded({ token: activeToken, profile });
+        setLoaded((ant) => proximo(ant, activeToken, profile));
       }
     },
     [activeToken],
@@ -85,7 +102,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     return {
       profile,
       status: activeToken && !atual ? "loading" : "ready",
-      pendente: profile != null && isPendente(profile),
+      pendente: atual?.pendente ?? false,
       refresh,
       setProfile,
     };

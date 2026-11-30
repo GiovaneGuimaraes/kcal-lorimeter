@@ -19,6 +19,7 @@ import { errorMessage } from "../api/client";
 import { sendVoiceAudio, sendVoiceText } from "../api/voice";
 import { useSession } from "../auth/session";
 import { DayPanel } from "../day/day-panel";
+import { WeightCard } from "../day/weight-card";
 import { Button, ErrorMessage, Field } from "../ui/components";
 import { initials } from "../ui/format";
 import { Logo } from "../ui/logo";
@@ -110,7 +111,7 @@ export default function HomeScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled">
-          <DayPanel />
+          <DayPanel cardHoje={<WeightCard />} />
         </ScrollView>
 
         {temAviso ? (

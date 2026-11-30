@@ -67,12 +67,19 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
   return (
     <StepLayout
       passo="voce"
+      pular
       titulo="Sobre você."
       ocupado={enviando}
       anterior={passoAnterior("voce", profile.objetivo)}
-      rodape={
-        <Button title="Continuar" disabledReason={motivo} busy={enviando} onPress={continuar} />
-      }
+      rodape={(pulando) => (
+        <Button
+          title="Continuar"
+          disabledReason={motivo}
+          busy={enviando}
+          disabled={pulando}
+          onPress={continuar}
+        />
+      )}
     >
       <View style={styles.data}>
         <View style={styles.dia}>

@@ -51,6 +51,16 @@ function Pular() {
   return <Text onPress={() => setProfile(PERFIL_PULADO)}>pular agora</Text>;
 }
 
+/** Painel-dublê que chama `refresh()` (como o "REGISTRAR PESO" do perfil faz). */
+function Recarregar() {
+  const { refresh, profile } = useProfile();
+  return (
+    <Text onPress={() => void refresh()}>
+      {profile ? "perfil recarregado" : "recarregar perfil"}
+    </Text>
+  );
+}
+
 /** `fetch` que responde `GET /profile` com `perfil` (e o login com `AUTH`). */
 function apiCom(perfil: ProfileDto) {
   return mockFetch().mockImplementation(async (url: string) =>
@@ -224,6 +234,20 @@ describe("RootLayout (gate do onboarding)", () => {
 
     expect(await screen.findByText("tela inicial")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/");
+  });
+
+  it("GET /profile falhou → painel; refresh depois com perfil pendente não ejeta para o onboarding", async () => {
+    const fetchMock = mockFetch().mockRejectedValue(new TypeError("Network request failed"));
+    const router = await renderRouter({ ...rotas, index: Recarregar }, { initialUrl: "/" });
+    expect(await screen.findByText("recarregar perfil")).toBeOnTheScreen();
+
+    // Ex.: registrar peso no perfil chama `refresh()`, e agora o GET responde com conta nova.
+    fetchMock.mockResolvedValue(jsonResponse(200, PERFIL_VAZIO));
+    await userEvent.setup().press(screen.getByText("recarregar perfil"));
+
+    expect(await screen.findByText("perfil recarregado")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/");
+    expect(screen.queryByText("passo objetivo")).toBeNull();
   });
 
   it("enquanto o GET /profile não volta, segura o indicador e não mostra tela", async () => {

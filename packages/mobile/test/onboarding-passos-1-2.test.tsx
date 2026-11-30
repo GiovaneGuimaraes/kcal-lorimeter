@@ -252,6 +252,57 @@ describe("Passo 02 — SEU CORPO.", () => {
     expect(screen.getByLabelText("Altura (cm)").props.value).toBe("180");
   });
 
+  it("voltar e CONTINUAR sem mudar nada: nem PATCH nem nova pesagem", async () => {
+    const fetchMock = apiOnboarding({ ...comObjetivo, pesoAtualKg: 81.25, alturaCm: 180 });
+    await renderPasso(<CorpoScreen />, "Seu corpo.");
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/onboarding/voce"));
+    expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/weights")).toHaveLength(0);
+    expect(lerSonda().peso).toBe(81.25);
+  });
+
+  it("só a altura mudou: PATCH da altura, sem nova pesagem", async () => {
+    const salvo = { ...comObjetivo, pesoAtualKg: 70, alturaCm: 170 };
+    const fetchMock = apiOnboarding(salvo, ({ method, body }) =>
+      method === "PATCH" ? jsonResponse(200, { ...salvo, ...(body as object) }) : undefined,
+    );
+    await renderPasso(<CorpoScreen />, "Seu corpo.");
+    const user = userEvent.setup();
+
+    await user.clear(screen.getByLabelText("Altura (cm)"));
+    await user.type(screen.getByLabelText("Altura (cm)"), "172");
+    await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/onboarding/voce"));
+    expect(corpos(fetchMock, "PATCH", "/profile")).toEqual([{ alturaCm: 172 }]);
+    expect(corpos(fetchMock, "POST", "/profile/weights")).toHaveLength(0);
+  });
+
+  it("só o peso mudou: nova pesagem, sem PATCH", async () => {
+    const salvo = { ...comObjetivo, pesoAtualKg: 70, alturaCm: 170 };
+    const fetchMock = apiOnboarding(salvo, ({ method, path }) =>
+      method === "POST" && path === "/profile/weights"
+        ? jsonResponse(200, { data: todayLocal(), pesoKg: 69.4 })
+        : undefined,
+    );
+    await renderPasso(<CorpoScreen />, "Seu corpo.");
+    const user = userEvent.setup();
+
+    await user.clear(screen.getByLabelText("Peso (kg)"));
+    await user.type(screen.getByLabelText("Peso (kg)"), "69,4");
+    await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/onboarding/voce"));
+    expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/weights")).toEqual([
+      { pesoKg: 69.4, data: todayLocal() },
+    ]);
+    expect(lerSonda().peso).toBe(69.4);
+  });
+
   it("← volta para o passo anterior", async () => {
     apiOnboarding(comObjetivo);
     await renderPasso(<CorpoScreen />, "Seu corpo.");
