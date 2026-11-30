@@ -67,6 +67,7 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
   return (
     <StepLayout
       passo="voce"
+      pular
       titulo="Sobre você."
       ocupado={enviando}
       anterior={passoAnterior("voce", profile.objetivo)}

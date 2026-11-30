@@ -69,6 +69,7 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
   return (
     <StepLayout
       passo="corpo"
+      pular
       titulo="Seu corpo."
       ocupado={enviando}
       anterior={passoAnterior("corpo", profile.objetivo)}

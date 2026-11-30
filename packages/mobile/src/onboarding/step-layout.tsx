@@ -1,16 +1,20 @@
 import { router } from "expo-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { TopBar } from "../ui/components";
+import { errorMessage } from "../api/client";
+import { setOnboarding } from "../api/profile";
+import { useProfile } from "../profile/profile-store";
+import { ErrorMessage, TopBar } from "../ui/components";
 import { textStyles, theme } from "../ui/theme";
 import { rotuloPasso } from "./passos";
 import type { Passo } from "./proximo-passo";
@@ -30,23 +34,66 @@ type StepLayoutProps = {
   children?: ReactNode;
   /** Rodapé fixo (botões). */
   rodape?: ReactNode;
+  /** Mostra "PULAR POR AGORA" no rodapé (passos 2–5; o passo 1 tem o botão próprio). */
+  pular?: boolean;
 };
 
 /**
  * Esqueleto de um passo do onboarding (docs/ONBOARDING.md § 4): `TopBar` com "←" e "PASSO 0N / 06",
- * título display gigante, conteúdo rolável e rodapé fixo com borda superior 3.
+ * título display gigante, conteúdo rolável e rodapé fixo com borda superior 3. Com `pular`, o
+ * rodapé ganha o link discreto "PULAR POR AGORA" (mesmo efeito do botão do passo 1).
  */
-export function StepLayout({ passo, anterior, ...resto }: StepLayoutProps) {
+export function StepLayout({ passo, anterior, pular, ocupado, rodape, ...resto }: StepLayoutProps) {
+  const { setProfile } = useProfile();
+  const [pulando, setPulando] = useState(false);
+  const [erroPular, setErroPular] = useState<string | null>(null);
+
+  async function pularAgora() {
+    setErroPular(null);
+    setPulando(true);
+    try {
+      // O perfil devolvido tem `onboardingPuladoEm`: o gate troca o onboarding pelo painel.
+      setProfile(await setOnboarding("pular"));
+    } catch (err) {
+      setErroPular(errorMessage(err));
+      setPulando(false);
+    }
+  }
+
+  const bloqueado = !!ocupado || pulando;
   return (
     <TelaCartaz
       barra={rotuloPasso(passo)}
       onBack={anterior ? () => voltarPara(anterior) : undefined}
+      ocupado={bloqueado}
+      rodape={
+        pular ? (
+          <>
+            {rodape}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Pular por agora"
+              accessibilityState={{ disabled: bloqueado, busy: pulando }}
+              disabled={bloqueado}
+              onPress={pularAgora}
+              style={styles.pular}
+            >
+              <Text style={[styles.pularText, bloqueado && styles.pularTextOff]}>
+                PULAR POR AGORA
+              </Text>
+            </Pressable>
+            <ErrorMessage>{erroPular}</ErrorMessage>
+          </>
+        ) : (
+          rodape
+        )
+      }
       {...resto}
     />
   );
 }
 
-type TelaCartazProps = Omit<StepLayoutProps, "passo" | "anterior"> & {
+type TelaCartazProps = Omit<StepLayoutProps, "passo" | "anterior" | "pular"> & {
   /** Título da `TopBar`. */
   barra: string;
   onBack?(): void;
@@ -121,4 +168,7 @@ const styles = StyleSheet.create({
     backgroundColor: c.paper,
   },
   nota: { ...textStyles.line, fontSize: 13, color: c.textMuted },
+  pular: { minHeight: theme.touch, alignItems: "center", justifyContent: "center" },
+  pularText: { ...textStyles.line, textDecorationLine: "underline", color: c.ink },
+  pularTextOff: { color: c.textFaint },
 });

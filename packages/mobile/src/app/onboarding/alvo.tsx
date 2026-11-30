@@ -85,6 +85,7 @@ function AlvoForm({ profile, objetivo }: { profile: ProfileDto; objetivo: Objeti
   return (
     <StepLayout
       passo="alvo"
+      pular
       titulo="Onde quer chegar?"
       ocupado={enviando}
       anterior={passoAnterior("alvo", objetivo)}
