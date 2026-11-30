@@ -283,10 +283,14 @@ daily_goals + origem text not null default 'manual' check in ('manual','sugerida
 ### Contratos em `@kcal/shared` (`src/profile.ts`)
 
 `ObjetivoSchema`, `SexoCalculoSchema`, `AtividadeSchema`, `RitmoSchema`, `ProfileDtoSchema`,
-`UpdateProfileSchema` (partial strict, faixas do § 1, refine de coerência peso-alvo × objetivo quando
-ambos presentes), `OnboardingActionSchema`, `LogWeightSchema`, `WeightDtoSchema`,
-`SugestaoMetaDtoSchema` (`kcal, proteinaG, carboG, gorduraG, tmb, gastoDiario, fatorAtividade,
-ajustePct, pisoAplicado, semDeficitSeguro, carboBaixo`), `SetGoalSchema.origem` opcional.
+`UpdateProfileSchema` (partial strict, faixas do § 1; null só em `pesoAlvoKg`/`ritmo`),
+`validarCoerenciaPerfil` (função pura sobre o perfil **mesclado** + peso atual: alvo × objetivo, IMC do
+alvo ≥ 18,5, ritmo rápido só para perder — fica fora do schema porque o peso atual não vem no PATCH),
+`OnboardingActionSchema`, `LogWeightSchema`, `WeightDtoSchema`, `ListWeightsQuerySchema`,
+`SugestaoMetaDtoSchema` (`kcal, proteinaG, carboG, gorduraG, idade, tmb, gastoDiario, fatorAtividade,
+ajustePct, pisoKcal, pisoAplicado, semDeficitSeguro, carboBaixo, pesoReferenciaKg`),
+`SetGoalSchema.origem` / `GoalDtoSchema.origem` opcionais. Peso aceita qualquer decimal no contrato;
+o app exibe com 1 casa.
 
 ### Cuidados com dado de saúde
 
