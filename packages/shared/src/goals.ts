@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Data `YYYY-MM-DD` que existe no calendário (rejeita 2026-02-30). */
 export const IsoDateSchema = z
   .string({ error: "Data inválida (use AAAA-MM-DD)" })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida (use AAAA-MM-DD)" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida (use AAAA-MM-DD)", abort: true })
   .refine(
     (s) => {
       const d = new Date(`${s}T00:00:00Z`);
@@ -19,6 +19,12 @@ const meta = (nome: string, max: number, unidade: string) =>
     .min(0, { error: `${nome} não pode ser negativo(a)` })
     .max(max, { error: `${nome} deve ser no máximo ${max} ${unidade}` });
 
+/** De onde veio a meta: digitada pela pessoa ou aceita a partir da sugestão. */
+export const OrigemMetaSchema = z.enum(["manual", "sugerida"], {
+  error: "Origem da meta inválida",
+});
+export type OrigemMeta = z.infer<typeof OrigemMetaSchema>;
+
 /** Body de `PUT /goals`. */
 export const SetGoalSchema = z.object({
   kcal: meta("Calorias", 20000, "kcal"),
@@ -26,6 +32,7 @@ export const SetGoalSchema = z.object({
   carboG: meta("Carboidrato", 2000, "g"),
   gorduraG: meta("Gordura", 2000, "g"),
   vigenteDesde: IsoDateSchema.optional(),
+  origem: OrigemMetaSchema.optional(),
 });
 export type SetGoalBody = z.infer<typeof SetGoalSchema>;
 
@@ -40,5 +47,6 @@ export const GoalDtoSchema = z.object({
   carboG: z.number(),
   gorduraG: z.number(),
   vigenteDesde: z.string(),
+  origem: OrigemMetaSchema.optional(),
 });
 export type GoalDto = z.infer<typeof GoalDtoSchema>;

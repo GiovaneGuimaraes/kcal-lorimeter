@@ -29,6 +29,9 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 | T-022 telas simples D | alta | Opus 5.5 | 1 | 0 |
 | T-024 revisão D | alta | Opus 5.5 | 1 | 0 |
 | T-023 painel D | alta | Opus 5.5 | 1 | 0 |
+| T-026 energy-core | alta | Opus 5.5 | 1 | 0 — revisor Opus refez as contas; spike tinha caso 1 errado (pego pelo orquestrador) |
+| T-027 shared perfil | média | Sonnet 5.5 | 1 | 0 — 7 sugestões (refines do Zod 4 rodam após falha) |
+| T-028 migração 0001 | alta | Opus 5.5 | 1 | 0 — executor achou SQL quebrado do drizzle-kit (recriação com CHECK) |
 
 ## Onde as reprovações caem
 

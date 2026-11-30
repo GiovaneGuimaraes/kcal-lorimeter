@@ -7,7 +7,7 @@ trabalho é feito: [`docs/multi-agent/README.md`](docs/multi-agent/README.md).
 
 ## Estado
 
-**MVP + visual D "Cartaz" integrados (T-001 a T-024).** Tokens e componentes em
+**MVP + visual D "Cartaz" integrados (T-001 a T-024); onboarding em andamento (T-026+, `docs/ONBOARDING.md`).** Tokens e componentes em
 `packages/mobile/src/ui/{theme,components,choice,logo}.tsx`; telas só compõem (nada de cor solta). Monorepo pnpm (Node 22+, pnpm 10), comandos na raiz:
 
 | Comando | O que faz |
@@ -27,8 +27,9 @@ biome.json · tsconfig.base.json (strict) · pnpm-workspace.yaml · .env.example
 packages/
   shared/    @kcal/shared    — schemas Zod/tipos; src/, test/, jest (ts-jest)
   rest-api/  @kcal/rest-api  — Hono; createApp({db,jwtSecret}); src/env.ts; routes/ + middleware/require-user.ts; README com os endpoints
-  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate)
+  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; 0001_profile: user_profiles, weight_logs, daily_goals.origem — confira o SQL gerado: coluna nova com CHECK faz o drizzle-kit recriar a tabela com INSERT…SELECT da coluna que ainda não existe — troque por ADD COLUMN)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
+  energy-core/ @kcal/energy-core — meta sugerida, funções puras (idadeEm, tmbMifflin, gastoDiario, kcalAlvo com piso, pesoReferencia, dividirMacros, sugerirMeta) + constantes para "COMO CALCULAMOS"
   stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
   llm/       @kcal/llm       — createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod
   auth-core/ @kcal/auth-core — scrypt + JWT (jose v5); registerUser, authenticate, signSession, verifySession
@@ -109,6 +110,7 @@ contrato (o JSON que o LLM devolve) é validado por schema no código, não conf
 | Arquivo | Conteúdo |
 |---|---|
 | `docs/PRODUTO.md` | Visão, funcionalidades, fluxo de voz, modelo de dados |
+| `docs/ONBOARDING.md` | Desenho do onboarding: dados, fórmulas da meta sugerida, telas, schema, rotas |
 | `docs/multi-agent/README.md` | Papéis, os três arquivos de estado, o loop, roteamento de modelos |
 | `docs/multi-agent/ORQUESTRADOR.md` | Guia e estado atual para a sessão orquestradora |
 | `docs/multi-agent/TODO-AI.md` | Fila de tarefas prontas para executores |
