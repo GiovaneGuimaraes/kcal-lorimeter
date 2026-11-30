@@ -1,0 +1,249 @@
+import {
+  GoalDtoSchema,
+  ListWeightsQuerySchema,
+  LogWeightSchema,
+  NascimentoSchema,
+  OnboardingActionSchema,
+  OnboardingIncompleteResponseSchema,
+  ProfileDtoSchema,
+  SetGoalSchema,
+  SugestaoMetaDtoSchema,
+  UpdateProfileSchema,
+  validarCoerenciaPerfil,
+} from "../src";
+
+const ok = (s: { safeParse: (v: unknown) => { success: boolean } }, v: unknown) =>
+  s.safeParse(v).success;
+
+function anosAtras(anos: number, diasExtra = 0): string {
+  const h = new Date();
+  const d = new Date(Date.UTC(h.getUTCFullYear() - anos, h.getUTCMonth(), h.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() + diasExtra);
+  return d.toISOString().slice(0, 10);
+}
+
+describe("UpdateProfileSchema", () => {
+  it.each([
+    [{ pesoAlvoKg: 29.9 }, false],
+    [{ pesoAlvoKg: 30 }, true],
+    [{ pesoAlvoKg: 300 }, true],
+    [{ pesoAlvoKg: 300.1 }, false],
+    [{ pesoAlvoKg: 72.55 }, true],
+    [{ alturaCm: 119 }, false],
+    [{ alturaCm: 120 }, true],
+    [{ alturaCm: 230 }, true],
+    [{ alturaCm: 231 }, false],
+    [{ alturaCm: 170.5 }, false],
+    [{ nascimento: "2026-02-30" }, false],
+    [{ nascimento: anosAtras(30) }, true],
+    [{ objetivo: "emagrecer" }, false],
+    [{ atividade: "extremo" }, false],
+    [{ sexoCalculo: "outro" }, false],
+    [{ pesoAlvoKg: null }, true],
+    [{ ritmo: null }, true],
+    [{ objetivo: null }, false],
+    [{ alturaCm: null }, false],
+    [{ pesoKg: 70 }, false],
+    [{ objetivo: "manter", extra: 1 }, false],
+    [{}, false],
+    [{ objetivo: "perder", ritmo: "rapido", atividade: "leve" }, true],
+  ])("%j -> %s", (input, esperado) => {
+    expect(ok(UpdateProfileSchema, input)).toBe(esperado);
+  });
+
+  it("objeto vazio traz a mensagem pt-BR", () => {
+    const r = UpdateProfileSchema.safeParse({});
+    expect(r.success ? "" : r.error.issues[0]?.message).toBe("Nada para atualizar");
+  });
+});
+
+describe("NascimentoSchema (idade 13–110)", () => {
+  it("12 anos recusado; 13 anos aceito (relativo a hoje)", () => {
+    expect(ok(NascimentoSchema, anosAtras(12))).toBe(false);
+    expect(ok(NascimentoSchema, anosAtras(13))).toBe(true);
+    expect(ok(NascimentoSchema, anosAtras(13, 1))).toBe(false); // falta 1 dia para os 13
+  });
+  it("110 aceito; 111 recusado", () => {
+    expect(ok(NascimentoSchema, anosAtras(110))).toBe(true);
+    expect(ok(NascimentoSchema, anosAtras(111))).toBe(false);
+  });
+  it("data inexistente recusada", () => {
+    expect(ok(NascimentoSchema, "2026-02-30")).toBe(false);
+  });
+});
+
+describe("validarCoerenciaPerfil", () => {
+  it("perder com alvo >= atual é erro", () => {
+    const e = validarCoerenciaPerfil({ objetivo: "perder", pesoAtualKg: 80, pesoAlvoKg: 80 });
+    expect(e).toEqual([
+      {
+        campo: "pesoAlvoKg",
+        mensagem: "Para perder peso, o peso-alvo precisa ser menor que o atual.",
+      },
+    ]);
+  });
+  it("perder com alvo menor é ok", () => {
+    expect(validarCoerenciaPerfil({ objetivo: "perder", pesoAtualKg: 80, pesoAlvoKg: 70 })).toEqual(
+      [],
+    );
+  });
+  it("ganhar com alvo <= atual é erro; maior é ok", () => {
+    expect(
+      validarCoerenciaPerfil({ objetivo: "ganhar", pesoAtualKg: 60, pesoAlvoKg: 55 }),
+    ).toHaveLength(1);
+    expect(validarCoerenciaPerfil({ objetivo: "ganhar", pesoAtualKg: 60, pesoAlvoKg: 65 })).toEqual(
+      [],
+    );
+  });
+  it("perder: IMC do alvo abaixo de 18,5 é erro neutro", () => {
+    const e = validarCoerenciaPerfil({
+      objetivo: "perder",
+      alturaCm: 170,
+      pesoAtualKg: 80,
+      pesoAlvoKg: 50,
+    });
+    expect(e).toEqual([
+      {
+        campo: "pesoAlvoKg",
+        mensagem: "Esse peso fica abaixo da faixa saudável para a sua altura.",
+      },
+    ]);
+  });
+  it("perder: IMC exatamente 18,5 é aceito (200 cm, 74 kg)", () => {
+    expect(
+      validarCoerenciaPerfil({
+        objetivo: "perder",
+        alturaCm: 200,
+        pesoAtualKg: 90,
+        pesoAlvoKg: 74,
+      }),
+    ).toEqual([]);
+    expect(
+      validarCoerenciaPerfil({
+        objetivo: "perder",
+        alturaCm: 200,
+        pesoAtualKg: 90,
+        pesoAlvoKg: 73.9,
+      }),
+    ).toHaveLength(1);
+  });
+  it("ritmo rápido só com perder", () => {
+    expect(validarCoerenciaPerfil({ objetivo: "ganhar", ritmo: "rapido" })).toEqual([
+      { campo: "ritmo", mensagem: "O ritmo rápido só vale para quem quer perder peso." },
+    ]);
+    expect(validarCoerenciaPerfil({ objetivo: "perder", ritmo: "rapido" })).toEqual([]);
+  });
+  it("manter/acompanhar com ritmo lento ou alvo não é erro", () => {
+    expect(
+      validarCoerenciaPerfil({
+        objetivo: "manter",
+        ritmo: "lento",
+        pesoAlvoKg: 70,
+        pesoAtualKg: 80,
+      }),
+    ).toEqual([]);
+    expect(validarCoerenciaPerfil({ objetivo: "acompanhar", pesoAlvoKg: 70 })).toEqual([]);
+  });
+  it("campos nulos são ignorados", () => {
+    expect(
+      validarCoerenciaPerfil({
+        objetivo: "perder",
+        alturaCm: null,
+        pesoAtualKg: null,
+        pesoAlvoKg: null,
+        ritmo: null,
+      }),
+    ).toEqual([]);
+    expect(validarCoerenciaPerfil({})).toEqual([]);
+  });
+});
+
+describe("Onboarding", () => {
+  it("ação", () => {
+    expect(ok(OnboardingActionSchema, { acao: "concluir" })).toBe(true);
+    expect(ok(OnboardingActionSchema, { acao: "pular" })).toBe(true);
+    expect(ok(OnboardingActionSchema, { acao: "x" })).toBe(false);
+    expect(ok(OnboardingActionSchema, { acao: "pular", y: 1 })).toBe(false);
+  });
+  it("resposta 409", () => {
+    expect(ok(OnboardingIncompleteResponseSchema, { erro: "x", faltando: ["pesoKg"] })).toBe(true);
+    expect(ok(OnboardingIncompleteResponseSchema, { erro: "x", faltando: ["foo"] })).toBe(false);
+  });
+});
+
+describe("ProfileDtoSchema", () => {
+  it("conta nova = tudo null", () => {
+    const vazio = {
+      objetivo: null,
+      alturaCm: null,
+      nascimento: null,
+      sexoCalculo: null,
+      atividade: null,
+      pesoAlvoKg: null,
+      ritmo: null,
+      pesoAtualKg: null,
+      onboardingConcluidoEm: null,
+      onboardingPuladoEm: null,
+    };
+    expect(ProfileDtoSchema.parse(vazio)).toEqual(vazio);
+  });
+});
+
+describe("pesagens", () => {
+  it("LogWeightSchema", () => {
+    expect(ok(LogWeightSchema, { pesoKg: 70.5 })).toBe(true);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: "2026-01-02" })).toBe(true);
+    expect(ok(LogWeightSchema, { pesoKg: 29.9 })).toBe(false);
+    expect(ok(LogWeightSchema, { pesoKg: 300.1 })).toBe(false);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: "2026-02-30" })).toBe(false);
+    expect(ok(LogWeightSchema, { pesoKg: 70, x: 1 })).toBe(false);
+  });
+  it("ListWeightsQuerySchema: ordem e limite de 366 dias", () => {
+    expect(ok(ListWeightsQuerySchema, { de: "2026-01-01", ate: "2026-01-01" })).toBe(true);
+    expect(ok(ListWeightsQuerySchema, { de: "2026-01-02", ate: "2026-01-01" })).toBe(false);
+    // 2025-01-01 -> 2026-01-02 = 366 dias
+    expect(ok(ListWeightsQuerySchema, { de: "2025-01-01", ate: "2026-01-02" })).toBe(true);
+    expect(ok(ListWeightsQuerySchema, { de: "2025-01-01", ate: "2026-01-03" })).toBe(false);
+    expect(ok(ListWeightsQuerySchema, { de: "2025-01-01" })).toBe(false);
+  });
+});
+
+describe("SugestaoMetaDtoSchema", () => {
+  it("aceita o contrato completo e recusa faltando campo", () => {
+    const s = {
+      kcal: 2000,
+      proteinaG: 120,
+      carboG: 220,
+      gorduraG: 60,
+      idade: 30,
+      tmb: 1500,
+      gastoDiario: 2300,
+      fatorAtividade: 1.55,
+      ajustePct: -15,
+      pisoKcal: 1200,
+      pisoAplicado: false,
+      semDeficitSeguro: false,
+      carboBaixo: false,
+      pesoReferenciaKg: 70,
+    };
+    expect(ok(SugestaoMetaDtoSchema, s)).toBe(true);
+    const { tmb: _tmb, ...sem } = s;
+    expect(ok(SugestaoMetaDtoSchema, sem)).toBe(false);
+  });
+});
+
+describe("origem da meta", () => {
+  const base = { kcal: 2000, proteinaG: 100, carboG: 200, gorduraG: 60 };
+  it("opcional em SetGoalSchema", () => {
+    expect(ok(SetGoalSchema, base)).toBe(true);
+    expect(ok(SetGoalSchema, { ...base, origem: "sugerida" })).toBe(true);
+    expect(ok(SetGoalSchema, { ...base, origem: "manual" })).toBe(true);
+    expect(ok(SetGoalSchema, { ...base, origem: "outra" })).toBe(false);
+  });
+  it("opcional em GoalDtoSchema", () => {
+    const dto = { id: "a", ...base, vigenteDesde: "2026-01-01" };
+    expect(ok(GoalDtoSchema, dto)).toBe(true);
+    expect(ok(GoalDtoSchema, { ...dto, origem: "manual" })).toBe(true);
+    expect(ok(GoalDtoSchema, { ...dto, origem: "x" })).toBe(false);
+  });
+});
