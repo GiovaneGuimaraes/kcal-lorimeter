@@ -43,6 +43,7 @@ function RotinaForm({ profile }: { profile: ProfileDto }) {
     <StepLayout
       passo="rotina"
       titulo="Sua rotina."
+      ocupado={enviando}
       anterior={passoAnterior("rotina", profile.objetivo)}
       rodape={
         <Button

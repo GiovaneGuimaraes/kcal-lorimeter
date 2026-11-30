@@ -25,6 +25,8 @@ type StepLayoutProps = {
   anterior: Passo | null;
   /** Mostra só o indicador (perfil ainda não carregado). */
   carregando?: boolean;
+  /** Enviando: o "←" fica desabilitado (sair no meio deixaria o passo pela metade). */
+  ocupado?: boolean;
   children?: ReactNode;
   /** Rodapé fixo (botões). */
   rodape?: ReactNode;
@@ -34,20 +36,35 @@ type StepLayoutProps = {
  * Esqueleto de um passo do onboarding (docs/ONBOARDING.md § 4): `TopBar` com "←" e "PASSO 0N / 06",
  * título display gigante, conteúdo rolável e rodapé fixo com borda superior 3.
  */
-export function StepLayout({
-  passo,
+export function StepLayout({ passo, anterior, ...resto }: StepLayoutProps) {
+  return (
+    <TelaCartaz
+      barra={rotuloPasso(passo)}
+      onBack={anterior ? () => voltarPara(anterior) : undefined}
+      {...resto}
+    />
+  );
+}
+
+type TelaCartazProps = Omit<StepLayoutProps, "passo" | "anterior"> & {
+  /** Título da `TopBar`. */
+  barra: string;
+  onBack?(): void;
+};
+
+/** Tela no formato do onboarding (barra, título-cartaz, conteúdo, rodapé fixo). */
+export function TelaCartaz({
+  barra,
+  onBack,
   titulo,
-  anterior,
   carregando,
+  ocupado,
   children,
   rodape,
-}: StepLayoutProps) {
+}: TelaCartazProps) {
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
-      <TopBar
-        title={rotuloPasso(passo)}
-        onBack={anterior ? () => voltarPara(anterior) : undefined}
-      />
+      <TopBar title={barra} onBack={onBack} backDisabled={!!ocupado} />
       {carregando ? (
         <ActivityIndicator style={styles.loading} color={c.ink} />
       ) : (

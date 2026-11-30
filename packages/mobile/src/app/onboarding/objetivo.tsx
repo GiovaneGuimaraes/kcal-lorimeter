@@ -61,6 +61,7 @@ function ObjetivoForm({ profile }: { profile: ProfileDto }) {
     <StepLayout
       passo="objetivo"
       titulo="O que você quer?"
+      ocupado={enviando !== null}
       anterior={null}
       rodape={
         <>

@@ -62,6 +62,7 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
     <StepLayout
       passo="corpo"
       titulo="Seu corpo."
+      ocupado={enviando}
       anterior={passoAnterior("corpo", profile.objetivo)}
       rodape={
         <Button title="Continuar" disabledReason={motivo} busy={enviando} onPress={continuar} />

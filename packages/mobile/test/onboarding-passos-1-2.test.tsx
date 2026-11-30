@@ -162,6 +162,71 @@ describe("Passo 02 — SEU CORPO.", () => {
     expect(lerSonda().peso).toBe(72.5);
   });
 
+  it("a pesagem usa a data LOCAL, não a UTC (22:30 em São Paulo = dia seguinte em UTC)", async () => {
+    jest.useFakeTimers({
+      now: new Date("2026-11-13T01:30:00.000Z"),
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+        "requestIdleCallback",
+        "cancelIdleCallback",
+        "setImmediate",
+        "clearImmediate",
+        "setInterval",
+        "clearInterval",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    });
+    try {
+      // O fuso dos testes (jest.global-setup.js) é America/Sao_Paulo: UTC já é dia 13.
+      expect(new Date().toISOString().slice(0, 10)).toBe("2026-11-13");
+      const fetchMock = apiOnboarding(comObjetivo, ({ method, path, body }) => {
+        if (method === "PATCH" && path === "/profile")
+          return jsonResponse(200, { ...comObjetivo, ...(body as object) });
+        if (method === "POST" && path === "/profile/weights")
+          return jsonResponse(200, { data: "2026-11-12", pesoKg: 70 });
+        return undefined;
+      });
+      await renderPasso(<CorpoScreen />, "Seu corpo.");
+      const user = userEvent.setup();
+
+      await user.type(screen.getByLabelText("Peso (kg)"), "70");
+      await user.type(screen.getByLabelText("Altura (cm)"), "170");
+      await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+      await waitFor(() => expect(corpos(fetchMock, "POST", "/profile/weights")).toHaveLength(1));
+      expect(corpos(fetchMock, "POST", "/profile/weights")).toEqual([
+        { pesoKg: 70, data: "2026-11-12" },
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("enquanto envia, o ← fica desabilitado", async () => {
+    let responder: (r: Response) => void = () => {};
+    apiOnboarding(comObjetivo, ({ method }) =>
+      method === "PATCH" ? new Promise<Response>((resolve) => (responder = resolve)) : undefined,
+    );
+    await renderPasso(<CorpoScreen />, "Seu corpo.");
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Peso (kg)"), "70");
+    await user.type(screen.getByLabelText("Altura (cm)"), "170");
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeEnabled();
+    await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled());
+    responder(jsonResponse(500, { erro: "Falhou" }));
+    expect(await screen.findByText("Falhou")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeEnabled();
+  });
+
   it("fora da faixa: mensagens do schema, sem chamar a API", async () => {
     const fetchMock = apiOnboarding(comObjetivo);
     await renderPasso(<CorpoScreen />, "Seu corpo.");

@@ -111,20 +111,27 @@ export function ErrorMessage({ children }: { children: string | null | undefined
   );
 }
 
-type TopBarProps = { title: string; onBack?(): void };
+type TopBarProps = {
+  title: string;
+  onBack?(): void;
+  /** "←" visível mas desabilitado (ex.: enquanto grava). */
+  backDisabled?: boolean;
+};
 
 /** Barra de topo: "←" opcional à esquerda (64 px, borda direita 3) e título em maiúsculas. */
-export function TopBar({ title, onBack }: TopBarProps) {
+export function TopBar({ title, onBack, backDisabled }: TopBarProps) {
   return (
     <View style={styles.topBar}>
       {onBack ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Voltar"
+          accessibilityState={{ disabled: !!backDisabled }}
+          disabled={backDisabled}
           onPress={onBack}
-          style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
+          style={({ pressed }) => [styles.back, pressed && !backDisabled && styles.backPressed]}
         >
-          <Text style={styles.backArrow}>←</Text>
+          <Text style={[styles.backArrow, backDisabled && styles.backArrowOff]}>←</Text>
         </Pressable>
       ) : null}
       <Text accessibilityRole="header" numberOfLines={1} style={styles.topBarTitle}>
@@ -193,6 +200,7 @@ const styles = StyleSheet.create({
   },
   backPressed: { backgroundColor: c.accent },
   backArrow: { fontFamily: theme.font.display, fontSize: 24, color: c.ink },
+  backArrowOff: { color: c.textFaint },
   topBarTitle: {
     ...textStyles.screenTitle,
     flex: 1,
