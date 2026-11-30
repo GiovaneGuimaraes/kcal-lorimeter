@@ -191,6 +191,50 @@ describe("sugerirMeta — casos completos", () => {
   });
 });
 
+describe("sugerirMeta — piso de segurança fora do perder", () => {
+  // Comportamento do desenho (docs/ONBOARDING.md § 2.2): kcal = max(bruto, piso) vale para todo
+  // objetivo; só o `perder` com piso ≥ gasto vira "sem déficit seguro". Quem gasta menos que o piso
+  // recebe o piso mesmo em manter/ganhar.
+  // fem, 60 a, 150 cm, 45 kg, sedentária: TMB = 450 + 937,5 − 300 − 161 = 926,5
+  // gasto = 926,5 × 1,2 = 1111,8 < piso 1200; pesoRef = min(45; 56,25) = 45
+  const perfil: PerfilEnergia = {
+    objetivo: "manter",
+    alturaCm: 150,
+    nascimento: "1966-01-01",
+    sexoCalculo: "feminino",
+    atividade: "sedentario",
+  };
+
+  it("manter: gasto 1111,8 < piso 1200 → 1200 com pisoAplicado", () => {
+    // P = 1,6 × 45 = 72; G = max(33,3; 27) → 33; C = (1200 − 288 − 297) / 4 = 153,75 → 154
+    expect(sugerirMeta(perfil, 45, HOJE)).toMatchObject({
+      tipo: "sugestao",
+      kcal: 1200,
+      ajustePct: 0,
+      pisoKcal: 1200,
+      pisoAplicado: true,
+      semDeficitSeguro: false,
+      proteinaG: 72,
+      gorduraG: 33,
+      carboG: 154,
+    });
+  });
+
+  it("ganhar lento: 1111,8 × 1,05 = 1167,39 < piso 1200 → 1200 com pisoAplicado", () => {
+    // P = 1,8 × 45 = 81; G = 33; C = (1200 − 324 − 297) / 4 = 144,75 → 145
+    expect(sugerirMeta({ ...perfil, objetivo: "ganhar", ritmo: "lento" }, 45, HOJE)).toMatchObject({
+      tipo: "sugestao",
+      kcal: 1200,
+      ajustePct: 5,
+      pisoAplicado: true,
+      semDeficitSeguro: false,
+      proteinaG: 81,
+      gorduraG: 33,
+      carboG: 145,
+    });
+  });
+});
+
 describe("sugerirMeta — pesos extremos", () => {
   const base: PerfilEnergia = {
     objetivo: "manter",

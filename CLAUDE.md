@@ -27,7 +27,7 @@ biome.json · tsconfig.base.json (strict) · pnpm-workspace.yaml · .env.example
 packages/
   shared/    @kcal/shared    — schemas Zod/tipos; src/, test/, jest (ts-jest)
   rest-api/  @kcal/rest-api  — Hono; createApp({db,jwtSecret}); src/env.ts; routes/ + middleware/require-user.ts; README com os endpoints
-  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; 0001_profile: user_profiles, weight_logs, daily_goals.origem — confira o SQL gerado: coluna nova com CHECK faz o drizzle-kit recriar a tabela com INSERT…SELECT da coluna que ainda não existe — troque por ADD COLUMN)
+  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; confira o SQL: coluna nova com CHECK sai como recriação quebrada → use ADD COLUMN, ver 0001)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
   energy-core/ @kcal/energy-core — meta sugerida, funções puras (idadeEm, tmbMifflin, gastoDiario, kcalAlvo com piso, pesoReferencia, dividirMacros, sugerirMeta) + constantes para "COMO CALCULAMOS"
   stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
@@ -35,6 +35,7 @@ packages/
   auth-core/ @kcal/auth-core — scrypt + JWT (jose v5); registerUser, authenticate, signSession, verifySession
   foods-core/ @kcal/foods-core — listFoods, createFood, updateFood, matchFood (exato → trecho → trigramas ≥ 0,5), normalizeFoodText
   goals-core/ @kcal/goals-core — setGoal, getGoalForDate (vigente ≤ data)
+  profile-core/ @kcal/profile-core — getProfile, updateProfile (upsert parcial + coerência), setOnboardingState, logWeight/listWeights/latestWeight
   voice-core/ @kcal/voice-core — processVoice/processText/discardVoiceLog; VoiceReview com precisaPeso e macros por item (nutrition-core); áudio nunca em disco
   entries-core/ @kcal/entries-core — createEntry (com voiceLogId marca o voice_log como confirmado)/updateEntry/deleteEntry com snapshot, getDaySummary; PATCH só de refeição/data NÃO recalcula o snapshot
   mobile/    @kcal/mobile    — Expo SDK 58 + Expo Router (src/app/): login, cadastro, index (gravador + painel do dia), revisao, meta, lancamento; src/api (client com token em expo-secure-store), src/auth, src/voice, src/day, src/ui; metro.config.js resolve @kcal/* pela condição "source"; jest-expo + RNTL
