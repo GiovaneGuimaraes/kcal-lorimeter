@@ -32,3 +32,12 @@ describe("constantes exportadas", () => {
     ]);
   });
 });
+
+describe("teto de déficit", () => {
+  // Mitigação de risco do desenho (docs/ONBOARDING.md § Riscos): déficit máximo de 20%. Se a
+  // tabela de ritmos mudar, este teste obriga a revalidar o teto.
+  it("nenhum ajuste fica abaixo de −20%", () => {
+    const ajustes = Object.values(AJUSTE_PCT).flatMap((porRitmo) => Object.values(porRitmo));
+    expect(Math.min(...ajustes)).toBe(-20);
+  });
+});
