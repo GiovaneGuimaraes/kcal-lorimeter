@@ -22,11 +22,13 @@ const chave = (e: ErroPerfil) => `${e.campo}\u0000${e.mensagem}`;
  * `pesoAlvoKg` e `ritmo`.
  *
  * Coerência: `validarCoerenciaPerfil` roda sobre o perfil SALVO e sobre o MESCLADO, os dois com o
- * mesmo peso atual (última pesagem). Só erros NOVOS (campo + mensagem presentes no mesclado e
- * ausentes no salvo) lançam `ProfileValidationError`, e aí nada é gravado. Motivo: `logWeight` não
- * valida (pesar é fato), então uma pesagem pode deixar o perfil salvo incoerente (ex.: perder com
- * alvo 70 e pesagem 69); isso não pode travar PATCHes que não pioram a situação. Primeiro PATCH
- * (sem linha salva) = salvo sem erros.
+ * mesmo peso atual (última pesagem). Um erro do mesclado bloqueia (lança `ProfileValidationError`,
+ * nada é gravado) se (a) é NOVO — campo + mensagem ausentes no salvo — ou (b) o `campo` dele está
+ * entre as chaves enviadas no PATCH (a pessoa está gravando esse valor incoerente agora). Erro
+ * herdado em campo não enviado não bloqueia. Motivo: `logWeight` não valida (pesar é fato), então
+ * uma pesagem pode deixar o salvo incoerente (ex.: perder com alvo 70 e pesagem 69); isso não pode
+ * travar um PATCH de `{atividade}`, mas `{pesoAlvoKg: 71}` é recusado. Primeiro PATCH (sem linha
+ * salva) = salvo sem erros.
  *
  * A entrada já vem validada pelo `UpdateProfileSchema` (faixas, formatos) na rota.
  */
@@ -56,10 +58,15 @@ export function updateProfile(
     const antes = new Set(
       atual ? validarCoerenciaPerfil({ ...atual, pesoAtualKg }).map(chave) : [],
     );
-    const novos = validarCoerenciaPerfil({ ...mesclado, pesoAtualKg }).filter(
-      (e) => !antes.has(chave(e)),
+    const enviados = new Set(
+      Object.entries(input)
+        .filter(([, v]) => v !== undefined)
+        .map(([k]) => k),
     );
-    if (novos.length > 0) throw new ProfileValidationError(novos);
+    const bloqueantes = validarCoerenciaPerfil({ ...mesclado, pesoAtualKg }).filter(
+      (e) => !antes.has(chave(e)) || enviados.has(e.campo),
+    );
+    if (bloqueantes.length > 0) throw new ProfileValidationError(bloqueantes);
 
     const row = tx
       .insert(userProfiles)

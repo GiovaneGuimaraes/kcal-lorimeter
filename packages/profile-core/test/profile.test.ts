@@ -224,6 +224,25 @@ describe("profile-core", () => {
         expect(getProfile(handle.db, ana)).toMatchObject({ objetivo: "perder", pesoAlvoKg: 70 });
       });
 
+      it("erro herdado em campo ENVIADO bloqueia: {pesoAlvoKg: 71} lança e nada é gravado", () => {
+        const antes = atualizadoEm(ana);
+        let erro: unknown;
+        try {
+          updateProfile(handle.db, ana, { pesoAlvoKg: 71 }, { agora: "2026-08-22T10:00:00.000Z" });
+        } catch (e) {
+          erro = e;
+        }
+        expect(erro).toBeInstanceOf(ProfileValidationError);
+        expect((erro as ProfileValidationError).erros).toEqual([
+          {
+            campo: "pesoAlvoKg",
+            mensagem: "Para perder peso, o peso-alvo precisa ser menor que o atual.",
+          },
+        ]);
+        expect(getProfile(handle.db, ana)).toMatchObject({ pesoAlvoKg: 70 });
+        expect(atualizadoEm(ana)).toBe(antes);
+      });
+
       it("(c) novo alvo coerente ({pesoAlvoKg: 65}) é aceito", () => {
         expect(updateProfile(handle.db, ana, { pesoAlvoKg: 65 })).toMatchObject({
           objetivo: "perder",
