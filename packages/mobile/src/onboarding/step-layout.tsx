@@ -1,0 +1,107 @@
+import { router } from "expo-router";
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { TopBar } from "../ui/components";
+import { textStyles, theme } from "../ui/theme";
+import { rotuloPasso } from "./passos";
+import type { Passo } from "./proximo-passo";
+
+const c = theme.color;
+
+type StepLayoutProps = {
+  passo: Passo;
+  /** Título-cartaz (ex.: "O que você quer?"), exibido em maiúsculas. */
+  titulo: string;
+  /** Passo anterior para o "←"; `null` = sem voltar (passo 1). */
+  anterior: Passo | null;
+  /** Mostra só o indicador (perfil ainda não carregado). */
+  carregando?: boolean;
+  children?: ReactNode;
+  /** Rodapé fixo (botões). */
+  rodape?: ReactNode;
+};
+
+/**
+ * Esqueleto de um passo do onboarding (docs/ONBOARDING.md § 4): `TopBar` com "←" e "PASSO 0N / 06",
+ * título display gigante, conteúdo rolável e rodapé fixo com borda superior 3.
+ */
+export function StepLayout({
+  passo,
+  titulo,
+  anterior,
+  carregando,
+  children,
+  rodape,
+}: StepLayoutProps) {
+  return (
+    <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
+      <TopBar
+        title={rotuloPasso(passo)}
+        onBack={anterior ? () => voltarPara(anterior) : undefined}
+      />
+      {carregando ? (
+        <ActivityIndicator style={styles.loading} color={c.ink} />
+      ) : (
+        <KeyboardAvoidingView
+          style={styles.safe}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <Text accessibilityRole="header" style={styles.title}>
+              {titulo}
+            </Text>
+            {children}
+          </ScrollView>
+          {rodape ? <View style={styles.footer}>{rodape}</View> : null}
+        </KeyboardAvoidingView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+/** "←": volta na pilha; se o passo foi aberto direto (retomada), abre o anterior. */
+export function voltarPara(anterior: Passo) {
+  if (router.canGoBack()) router.back();
+  else router.replace(`/onboarding/${anterior}`);
+}
+
+/** Avança para o passo seguinte. */
+export function irPara(passo: Passo) {
+  router.push(`/onboarding/${passo}`);
+}
+
+/** Linha mono de explicação (hint, consentimento, avisos neutros). */
+export function Nota({ children }: { children: string }) {
+  return <Text style={styles.nota}>{children}</Text>;
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.paper },
+  loading: { flex: 1 },
+  content: { padding: theme.space.page, gap: theme.space.block },
+  title: {
+    fontFamily: theme.font.display,
+    fontSize: 48,
+    lineHeight: 46,
+    letterSpacing: -2,
+    textTransform: "uppercase",
+    color: c.ink,
+  },
+  footer: {
+    gap: 10,
+    padding: theme.space.page,
+    borderTopWidth: theme.border.heavy,
+    borderColor: c.ink,
+    backgroundColor: c.paper,
+  },
+  nota: { ...textStyles.line, fontSize: 13, color: c.textMuted },
+});
