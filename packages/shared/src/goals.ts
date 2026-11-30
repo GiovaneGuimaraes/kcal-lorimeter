@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Data `YYYY-MM-DD` que existe no calendário (rejeita 2026-02-30). */
 export const IsoDateSchema = z
   .string({ error: "Data inválida (use AAAA-MM-DD)" })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida (use AAAA-MM-DD)" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Data inválida (use AAAA-MM-DD)", abort: true })
   .refine(
     (s) => {
       const d = new Date(`${s}T00:00:00Z`);

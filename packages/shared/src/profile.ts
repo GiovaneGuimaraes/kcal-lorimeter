@@ -43,6 +43,8 @@ export const AlturaCmSchema = z
   .min(120, { error: "A altura deve ser de pelo menos 120 cm" })
   .max(230, { error: "A altura deve ser de no máximo 230 cm" });
 
+const dataValida = (s: unknown): s is string => IsoDateSchema.safeParse(s).success;
+
 /** Idade completa em anos em `hoje` (UTC), a partir de `YYYY-MM-DD`. */
 function idadeEm(nascimento: string, hoje: Date): number {
   const [a, m, d] = nascimento.split("-").map(Number) as [number, number, number];
@@ -54,7 +56,13 @@ function idadeEm(nascimento: string, hoje: Date): number {
 
 /** Data de nascimento válida, com idade entre 13 e 110 anos (contra a data UTC atual). */
 export const NascimentoSchema = IsoDateSchema.superRefine((s, ctx) => {
-  const idade = idadeEm(s, new Date());
+  if (!dataValida(s)) return; // a mensagem de formato já foi dada
+  const hoje = new Date();
+  if (s > hoje.toISOString().slice(0, 10)) {
+    ctx.addIssue({ code: "custom", message: "Data de nascimento inválida" });
+    return;
+  }
+  const idade = idadeEm(s, hoje);
   if (idade < 13) ctx.addIssue({ code: "custom", message: "É preciso ter pelo menos 13 anos" });
   else if (idade > 110) ctx.addIssue({ code: "custom", message: "Data de nascimento inválida" });
 });
@@ -87,7 +95,7 @@ export const UpdateProfileSchema = z
   })
   .partial()
   .strict()
-  .refine((o) => Object.keys(o).length > 0, { error: "Nada para atualizar" });
+  .refine((o) => Object.values(o).some((v) => v !== undefined), { error: "Nada para atualizar" });
 export type UpdateProfileBody = z.infer<typeof UpdateProfileSchema>;
 
 export type ErroPerfil = { campo: string; mensagem: string };
@@ -166,9 +174,13 @@ const DIA_MS = 86_400_000;
 /** Query de `GET /profile/weights`. Intervalo de no máximo 366 dias. */
 export const ListWeightsQuerySchema = z
   .object({ de: IsoDateSchema, ate: IsoDateSchema })
-  .refine((q) => q.de <= q.ate, { error: "A data inicial não pode ser depois da final" })
+  .refine((q) => !(dataValida(q.de) && dataValida(q.ate)) || q.de <= q.ate, {
+    error: "A data inicial não pode ser depois da final",
+  })
   .refine(
-    (q) => (Date.parse(`${q.ate}T00:00:00Z`) - Date.parse(`${q.de}T00:00:00Z`)) / DIA_MS <= 366,
+    (q) =>
+      !(dataValida(q.de) && dataValida(q.ate)) ||
+      (Date.parse(`${q.ate}T00:00:00Z`) - Date.parse(`${q.de}T00:00:00Z`)) / DIA_MS <= 366,
     { error: "O intervalo pode ter no máximo 366 dias" },
   );
 export type ListWeightsQuery = z.infer<typeof ListWeightsQuerySchema>;

@@ -15,12 +15,22 @@ import {
 const ok = (s: { safeParse: (v: unknown) => { success: boolean } }, v: unknown) =>
   s.safeParse(v).success;
 
+/** Hoje menos `anos` anos; em 29/02 cai em 28/02 (nunca transborda para 01/03). */
 function anosAtras(anos: number, diasExtra = 0): string {
   const h = new Date();
-  const d = new Date(Date.UTC(h.getUTCFullYear() - anos, h.getUTCMonth(), h.getUTCDate()));
+  const ano = h.getUTCFullYear() - anos;
+  const mes = h.getUTCMonth();
+  let dia = h.getUTCDate();
+  if (mes === 1 && dia === 29) dia = 28;
+  const d = new Date(Date.UTC(ano, mes, dia));
   d.setUTCDate(d.getUTCDate() + diasExtra);
   return d.toISOString().slice(0, 10);
 }
+
+const mensagens = (s: { safeParse: (v: unknown) => unknown }, v: unknown): string[] => {
+  const r = s.safeParse(v) as { success: boolean; error?: { issues: { message: string }[] } };
+  return r.success ? [] : (r.error?.issues.map((i) => i.message) ?? []);
+};
 
 describe("UpdateProfileSchema", () => {
   it.each([
@@ -69,6 +79,37 @@ describe("NascimentoSchema (idade 13–110)", () => {
   });
   it("data inexistente recusada", () => {
     expect(ok(NascimentoSchema, "2026-02-30")).toBe(false);
+  });
+});
+
+describe("mensagens únicas e corretas", () => {
+  it("data inválida em nascimento dá uma só issue", () => {
+    for (const v of ["1900-02-30", "abc", "2026-02-30"]) {
+      const m = mensagens(NascimentoSchema, v);
+      expect(m).toHaveLength(1);
+      expect(m[0]).toMatch(/^Data inválida/);
+    }
+  });
+  it("data inválida em ListWeightsQuery dá uma só issue por campo", () => {
+    const m = mensagens(ListWeightsQuerySchema, { de: "abc", ate: "2026-01-01" });
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatch(/^Data inválida/);
+    expect(mensagens(ListWeightsQuerySchema, { de: "2026-02-30", ate: "2026-01-01" })).toHaveLength(
+      1,
+    );
+  });
+  it("nascimento no futuro é 'Data de nascimento inválida'", () => {
+    expect(mensagens(NascimentoSchema, anosAtras(-1))).toEqual(["Data de nascimento inválida"]);
+    expect(mensagens(NascimentoSchema, anosAtras(5))).toEqual(["É preciso ter pelo menos 13 anos"]);
+  });
+  it("'Nada para atualizar' ignora chaves undefined", () => {
+    expect(mensagens(UpdateProfileSchema, { objetivo: undefined })).toEqual([
+      "Nada para atualizar",
+    ]);
+    expect(ok(UpdateProfileSchema, { objetivo: undefined, ritmo: null })).toBe(true);
+  });
+  it("anosAtras não transborda (29/02)", () => {
+    expect(anosAtras(0)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
