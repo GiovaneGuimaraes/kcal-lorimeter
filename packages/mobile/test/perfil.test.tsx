@@ -220,6 +220,7 @@ describe("PerfilScreen", () => {
     api({ perfil: PERFIL_PULADO });
     await renderPerfil();
     expect(screen.getByText("COMPLETAR PERFIL")).toBeOnTheScreen();
+    expect(screen.getByText(/completar os dados abaixo e tocar em RECALCULAR/)).toBeOnTheScreen();
   });
 
   it("concluído não vê COMPLETAR PERFIL", async () => {
@@ -336,5 +337,12 @@ describe("PerfilScreen", () => {
     await renderPerfil();
     await userEvent.setup().press(screen.getByRole("button", { name: "Editar meta" }));
     expect(router.push).toHaveBeenCalledWith("/meta");
+  });
+
+  it("RECALCULAR SUGESTÃO abre /sugestao", async () => {
+    api({ perfil: PERFIL_PULADO });
+    await renderPerfil();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Recalcular sugestão" }));
+    expect(router.push).toHaveBeenCalledWith("/sugestao");
   });
 });

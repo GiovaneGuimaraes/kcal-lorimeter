@@ -79,6 +79,7 @@ function RootNavigator() {
           <Stack.Screen name="meta" />
           <Stack.Screen name="lancamento" />
           <Stack.Screen name="perfil" />
+          <Stack.Screen name="sugestao" />
         </Stack.Protected>
         <Stack.Protected guard={liberado && pendente}>
           <Stack.Screen name="onboarding" />

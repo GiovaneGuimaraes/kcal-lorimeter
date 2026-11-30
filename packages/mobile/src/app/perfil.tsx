@@ -10,7 +10,7 @@ import {
   UpdateProfileSchema,
   type WeightDto,
 } from "@kcal/shared";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -156,20 +156,23 @@ export default function PerfilScreen() {
     }
   }, [hoje]);
 
-  useEffect(() => {
-    let ativo = true;
-    void carregarPesagens();
-    getGoal(hoje)
-      .then((g) => {
-        if (ativo) setMeta(g);
-      })
-      .catch((err) => {
-        if (ativo) setErroCarga(errorMessage(err));
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [hoje, carregarPesagens]);
+  // Ao ganhar foco (inclusive ao voltar de /meta ou /sugestao, que podem ter gravado outra meta).
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      void carregarPesagens();
+      getGoal(hoje)
+        .then((g) => {
+          if (ativo) setMeta(g);
+        })
+        .catch((err) => {
+          if (ativo) setErroCarga(errorMessage(err));
+        });
+      return () => {
+        ativo = false;
+      };
+    }, [hoje, carregarPesagens]),
+  );
 
   function voltar() {
     if (router.canGoBack()) router.back();
@@ -295,7 +298,8 @@ export default function PerfilScreen() {
               COMPLETAR PERFIL
             </Text>
             <Text style={styles.texto}>
-              Preencha os dados abaixo para o app poder sugerir uma meta.
+              Para receber uma meta sugerida, basta completar os dados abaixo e tocar em RECALCULAR
+              SUGESTÃO.
             </Text>
           </View>
         ) : null}
@@ -439,6 +443,11 @@ export default function PerfilScreen() {
           <Text style={styles.mudo}>Você ainda não definiu uma meta.</Text>
         )}
         <Button title="Editar meta" variant="secondary" onPress={() => router.push("/meta")} />
+        <Button
+          title="Recalcular sugestão"
+          variant="secondary"
+          onPress={() => router.push("/sugestao")}
+        />
         <ErrorMessage>{erroCarga}</ErrorMessage>
 
         <Text style={styles.aviso}>{AVISO_ESTIMATIVA}</Text>

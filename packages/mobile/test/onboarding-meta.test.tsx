@@ -2,6 +2,7 @@ import type { GoalDto, ProfileDto, SugestaoMetaDto } from "@kcal/shared";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import MetaSugeridaScreen from "../src/app/onboarding/meta";
+import SugestaoScreen from "../src/app/sugestao";
 import { todayLocal } from "../src/day/dates";
 import { AVISOS_META } from "../src/onboarding/passos";
 import { jsonResponse } from "./helpers";
@@ -52,6 +53,20 @@ type Opcoes = {
   atual?: GoalDto | null;
   /** Respostas do POST /profile/onboarding, em ordem (a última se repete). */
   concluir?: Response[];
+  /** Resposta do PUT /goals (default: 200 ecoando o body). */
+  put?: () => Promise<Response>;
+  /** Perfil do GET /profile (default: onboarding pendente, completo). */
+  perfil?: ProfileDto;
+};
+
+/** Meta como o PUT a devolve quando a pessoa aceita a sugestão. */
+const GOAL_SUGERIDA = {
+  kcal: SUGESTAO.kcal,
+  proteinaG: SUGESTAO.proteinaG,
+  carboG: SUGESTAO.carboG,
+  gorduraG: SUGESTAO.gorduraG,
+  vigenteDesde: todayLocal(),
+  origem: "sugerida",
 };
 
 function api(op: Opcoes = {}) {
@@ -65,7 +80,7 @@ function api(op: Opcoes = {}) {
         ? jsonResponse(200, op.atual)
         : jsonResponse(404, { erro: "Nenhuma meta cadastrada" });
     if (method === "PUT" && path === "/goals")
-      return jsonResponse(200, { id: "g2", ...(body as object) });
+      return op.put ? op.put() : jsonResponse(200, { id: "g2", ...(body as object) });
     if (method === "POST" && path === "/profile/onboarding") {
       const r = concluir[Math.min(n, concluir.length - 1)];
       n += 1;
@@ -73,7 +88,7 @@ function api(op: Opcoes = {}) {
     }
     return undefined;
   };
-  return apiOnboarding(PERFIL, rota);
+  return apiOnboarding(op.perfil ?? PERFIL, rota);
 }
 
 async function renderMeta() {
@@ -158,7 +173,7 @@ describe("Passo 06 — SUA META.", () => {
     });
   });
 
-  it("AJUSTAR e deixar os números iguais à sugestão continua sugerida", async () => {
+  it("apagar e redigitar o mesmo número já conta como edição → manual", async () => {
     const fetchMock = api();
     await renderMeta();
     await screen.findByLabelText("1.870 kcal por dia sugeridas");
@@ -170,7 +185,61 @@ describe("Passo 06 — SUA META.", () => {
     await user.press(screen.getByRole("button", { name: "Usar esta meta" }));
 
     await waitFor(() => expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(1));
-    expect(corpos(fetchMock, "PUT", "/goals")[0]).toMatchObject({ origem: "sugerida" });
+    expect(corpos(fetchMock, "PUT", "/goals")[0]).toEqual({
+      kcal: 1870,
+      proteinaG: 123,
+      carboG: 228,
+      gorduraG: 52,
+      vigenteDesde: todayLocal(),
+      origem: "manual",
+    });
+  });
+
+  it("abriu AJUSTAR sem editar nada → continua sugerida", async () => {
+    const fetchMock = api();
+    await renderMeta();
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("button", { name: "Ajustar" }));
+    await user.press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    await waitFor(() => expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(1));
+    expect(corpos(fetchMock, "PUT", "/goals")[0]).toMatchObject({
+      kcal: 1870,
+      origem: "sugerida",
+    });
+  });
+
+  it("enquanto grava, o ← fica desabilitado", async () => {
+    let responder: (r: Response) => void = () => {};
+    api({ put: () => new Promise<Response>((resolve) => (responder = resolve)) });
+    await renderMeta();
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeEnabled();
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled());
+    responder(jsonResponse(200, { id: "g2", ...GOAL_SUGERIDA }));
+    await waitFor(() => expect(lerSonda().pendente).toBe(false));
+  });
+
+  it("depois que o PUT gravou, MANTER MINHA META some (a meta já mudou)", async () => {
+    const fetchMock = api({
+      atual: META_ATUAL,
+      concluir: [jsonResponse(500, { erro: "Falhou ao concluir" }), jsonResponse(200, CONCLUIDO)],
+    });
+    await renderMeta();
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+    const user = userEvent.setup();
+    expect(screen.getByRole("button", { name: "Manter minha meta" })).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Usar esta meta" }));
+    expect(await screen.findByText("Falhou ao concluir")).toBeOnTheScreen();
+
+    expect(screen.queryByRole("button", { name: "Manter minha meta" })).toBeNull();
+    expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(1);
   });
 
   it("ajuste abaixo do piso: aviso neutro, e a meta ainda pode ser gravada (manual)", async () => {
@@ -360,5 +429,98 @@ describe("Passo 06 — SUA META.", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe("/sugestao — RECALCULAR SUGESTÃO (fora do onboarding)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(router.canGoBack).mockReturnValue(true);
+  });
+
+  const PULADO: ProfileDto = { ...PERFIL, onboardingPuladoEm: "2026-11-01T12:00:00.000Z" };
+
+  async function renderSugestao() {
+    await renderPasso(<SugestaoScreen />, "Sua meta.");
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+  }
+
+  it("barra sem passo; concluído: USAR grava sugerida (data local), não toca o onboarding e volta", async () => {
+    const fetchMock = api({ perfil: CONCLUIDO });
+    await renderSugestao();
+
+    expect(screen.getByRole("header", { name: "Recalcular sugestão" })).toBeOnTheScreen();
+    expect(screen.queryByText(/Passo 06/)).toBeNull();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(corpos(fetchMock, "PUT", "/goals")).toEqual([GOAL_SUGERIDA]);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toHaveLength(0);
+  });
+
+  it("número editado → manual", async () => {
+    const fetchMock = api({ perfil: CONCLUIDO });
+    await renderSugestao();
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("button", { name: "Ajustar" }));
+    await user.clear(screen.getByLabelText("Proteína (g)"));
+    await user.type(screen.getByLabelText("Proteína (g)"), "130");
+    await user.press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    await waitFor(() => expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(1));
+    expect(corpos(fetchMock, "PUT", "/goals")[0]).toMatchObject({
+      proteinaG: 130,
+      origem: "manual",
+    });
+  });
+
+  it("concluído com meta: MANTER MINHA META não chama a API e volta", async () => {
+    const fetchMock = api({ perfil: CONCLUIDO, atual: META_ATUAL });
+    await renderSugestao();
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Manter minha meta" }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toHaveLength(0);
+  });
+
+  it("quem pulou o onboarding o conclui ao gravar", async () => {
+    const fetchMock = api({
+      perfil: PULADO,
+      concluir: [jsonResponse(200, { ...PULADO, onboardingConcluidoEm: "2026-11-30T12:00:00Z" })],
+    });
+    await renderSugestao();
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(1);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toEqual([{ acao: "concluir" }]);
+  });
+
+  it("quem pulou o onboarding o conclui ao manter a meta (sem PUT)", async () => {
+    const fetchMock = api({ perfil: PULADO, atual: META_ATUAL });
+    await renderSugestao();
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Manter minha meta" }));
+
+    await waitFor(() => expect(router.back).toHaveBeenCalled());
+    expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toEqual([{ acao: "concluir" }]);
+  });
+
+  it("perfil incompleto (409): VOLTAR AO PERFIL", async () => {
+    api({
+      perfil: PULADO,
+      sugestao: jsonResponse(409, { erro: "Complete o perfil", faltando: ["atividade"] }),
+    });
+    await renderPasso(<SugestaoScreen />, "Sua meta.");
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+
+    expect(await screen.findByText("Complete o perfil")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Voltar ao perfil" }));
+    expect(router.replace).toHaveBeenCalledWith("/perfil");
   });
 });
