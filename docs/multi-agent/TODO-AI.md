@@ -11,35 +11,8 @@
 
 ## Fila — Onboarding (desenho: [`docs/ONBOARDING.md`](../ONBOARDING.md), "§" = seção dele)
 
-Decisões H-015 a H-021 respondidas. PRs por onda: (1) T-026 a T-032 · (2) T-033 a T-037 · (3) T-038.
+Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a. PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
 Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM; dado inventado em teste.
-
-### T-026 — `@kcal/energy-core`: cálculo da meta sugerida
-- **Status**: PENDENTE · **Complexidade**: alta · **Depende de**: —
-- **Objetivo**: package puro (molde `nutrition-core`) com as funções do § 2.2, uma por arquivo.
-- **Propósito**: a meta sugerida sai de código determinístico e testado.
-- **Fora de escopo**: banco, rotas, Zod, recalibração.
-- **Arquivos-alvo**: `packages/energy-core/**`, `pnpm-lock.yaml`.
-- **Critério de aceite**: casos do § 2.2 com valores exatos (caso 1 corrigido no topo do doc), piso, `semDeficitSeguro`, idade < 18, aniversário, 29/02. `pnpm --filter @kcal/energy-core test`.
-- **Verificação**: 1.
-
-### T-027 — Contratos de perfil, pesagem e sugestão no `@kcal/shared`
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: —
-- **Objetivo**: `src/profile.ts` com os schemas do § 5 "Contratos"; `origem` opcional em `SetGoalSchema`/`GoalDtoSchema`.
-- **Propósito**: API, cores e app no mesmo contrato, mensagens pt-BR.
-- **Fora de escopo**: rotas, banco, telas.
-- **Arquivos-alvo**: `packages/shared/src/{profile,goals,index}.ts`, `test/profile.test.ts`.
-- **Critério de aceite**: faixas do § 1, `.strict()`, coerência alvo × objetivo, testes de goals intactos. `pnpm --filter @kcal/shared test`.
-- **Verificação**: 1.
-
-### T-028 — Migração 0001: `user_profiles`, `weight_logs`, `daily_goals.origem`
-- **Status**: PENDENTE · **Complexidade**: alta · **Depende de**: —
-- **Objetivo**: schema do § 5 + `db:generate`.
-- **Propósito**: guardar perfil parcial, pesagens e origem da meta sem perder dado de quem já usa.
-- **Fora de escopo**: cores, rotas, backfill.
-- **Arquivos-alvo**: `packages/db/src/schema.ts`, `packages/db/migrations/**`, `packages/db/test/**`.
-- **Critério de aceite**: banco só com a `0000` (usuário + meta) → `0001` → `origem='manual'`; reabrir não falha; checks, `unique(user_id,data)`, cascade. `pnpm --filter @kcal/db test`.
-- **Verificação**: 1.
 
 ### T-029 — `@kcal/profile-core`: perfil, estado do onboarding, pesagens
 - **Status**: PENDENTE · **Complexidade**: alta · **Depende de**: T-027, T-028

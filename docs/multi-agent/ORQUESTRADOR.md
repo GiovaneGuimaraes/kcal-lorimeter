@@ -9,22 +9,16 @@ Contador de calorias por voz: a pessoa grava o que comeu, o app transcreve, extr
 com a base de alimentos, pede confirmação e soma os macros do dia. Detalhe em
 [`docs/PRODUTO.md`](../PRODUTO.md); regras técnicas em [`CLAUDE.md`](../../CLAUDE.md).
 
-## Estado atual (2026-11-12 — primeira versão integrada)
+## Estado atual (2026-11-29 — onboarding em andamento)
 
 > Substitua esta seção a cada ciclo; não acumule. O que foi feito vive nas PRs e no git.
 
-- **MVP implementado** (T-001 a T-014 + T-017) e integrado na branch de trabalho
-  `GiovaneGuimaraes/kcal-lorimeter`. 12 packages, 561 testes, lint/format/build verdes. Smoke da
-  API integrada feito pelo orquestrador (register → meta → lançamento → painel → voz sem chave → 503).
-- **PR #2 mergeada na `main` (2026-11-13) com CI verde.** Merge passou a modo auto (H-006,
-  opção b): revisor `APROVADA` + CI verde na PR → o orquestrador mergeia.
-- **Onda 2 (2026-11-13) integrada**: correções F-1/F-2/F-4/F-5/F-6 e visual D "Cartaz" em todas as
-  telas (T-018 a T-024). 639 testes. Prints não feitos (sem web): a conferência visual é o H-010.
-  Esperam decisão: T-025/F-3 (H-011), F-7/F-8 (H-014); logo (H-013) e gesto de gravar (H-012)
-  seguem com o default do handoff.
-- Pendências humanas antigas: H-010 (aparelho), H-009 (seed TACO), H-008 (chaves), H-007 (contas).
-- **Próximo ciclo**: promover do `BACKLOG` o que o teste no aparelho revelar; depois T-016
-  (EAS) quando H-007 for respondida.
+- MVP + visual D na `main` (PRs #2 e #3). Merge em modo auto (H-006), mas nesta entrega o merge é
+  feito por um orquestrador externo depois de um revisor independente.
+- **Onboarding** (H-015 a H-021 aprovadas, desenho em `docs/ONBOARDING.md`): PR 1a = docs +
+  T-026 energy-core + T-027 shared + T-028 migração 0001. Depois: 1b (T-029 a T-032, back-end), 2
+  (T-033 a T-037, telas) e 3 (T-038, card de peso), cada uma a partir da `main` com a anterior mergeada.
+- Pendências humanas antigas: H-014 (web), H-013, H-012, H-011, H-010, H-009, H-008, H-007.
 
 ## Como operar
 

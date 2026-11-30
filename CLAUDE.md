@@ -7,7 +7,7 @@ trabalho é feito: [`docs/multi-agent/README.md`](docs/multi-agent/README.md).
 
 ## Estado
 
-**MVP + visual D "Cartaz" integrados (T-001 a T-024).** Tokens e componentes em
+**MVP + visual D "Cartaz" integrados (T-001 a T-024); onboarding em andamento (T-026+, `docs/ONBOARDING.md`).** Tokens e componentes em
 `packages/mobile/src/ui/{theme,components,choice,logo}.tsx`; telas só compõem (nada de cor solta). Monorepo pnpm (Node 22+, pnpm 10), comandos na raiz:
 
 | Comando | O que faz |
@@ -110,6 +110,7 @@ contrato (o JSON que o LLM devolve) é validado por schema no código, não conf
 | Arquivo | Conteúdo |
 |---|---|
 | `docs/PRODUTO.md` | Visão, funcionalidades, fluxo de voz, modelo de dados |
+| `docs/ONBOARDING.md` | Desenho do onboarding: dados, fórmulas da meta sugerida, telas, schema, rotas |
 | `docs/multi-agent/README.md` | Papéis, os três arquivos de estado, o loop, roteamento de modelos |
 | `docs/multi-agent/ORQUESTRADOR.md` | Guia e estado atual para a sessão orquestradora |
 | `docs/multi-agent/TODO-AI.md` | Fila de tarefas prontas para executores |
