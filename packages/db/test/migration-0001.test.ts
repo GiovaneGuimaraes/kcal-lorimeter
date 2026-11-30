@@ -57,6 +57,10 @@ describe("migração 0001_profile — upgrade de um banco criado só com a 0000"
     antigo.pragma("foreign_keys = ON");
     migrate(drizzle(antigo), { migrationsFolder: pastaSo0000(dir) });
     expect(tabelas(antigo)).not.toContain("user_profiles");
+    const aplicadas0 = antigo.prepare("select count(*) as n from __drizzle_migrations").get() as {
+      n: number;
+    };
+    expect(aplicadas0.n).toBe(1);
     antigo
       .prepare("insert into users (id, email, nome, senha_hash, criado_em) values (?, ?, ?, ?, ?)")
       .run("u-1", "bia@exemplo.test", "Bia", "hash-fake", "2026-01-01T00:00:00.000Z");

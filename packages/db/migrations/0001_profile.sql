@@ -27,4 +27,6 @@ CREATE TABLE `weight_logs` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `weight_logs_user_data_unique` ON `weight_logs` (`user_id`,`data`);--> statement-breakpoint
+-- Editado à mão: o drizzle-kit gerava a recriação de daily_goals com INSERT ... SELECT "origem" FROM daily_goals,
+-- coluna que ainda não existe na tabela antiga (falha em todo banco existente). ADD COLUMN com CHECK de coluna é equivalente.
 ALTER TABLE `daily_goals` ADD `origem` text DEFAULT 'manual' NOT NULL CONSTRAINT "daily_goals_origem_check" CHECK("origem" in ('manual', 'sugerida'));
