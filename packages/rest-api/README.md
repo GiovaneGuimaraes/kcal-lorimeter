@@ -66,6 +66,16 @@ query (peso, altura e nascimento são dado de saúde).
 | `POST /profile/weights` | `{ pesoKg, data? }` (default: hoje, UTC; o app manda a data local) | `200 { data, pesoKg }` (uma pesagem por dia: repetir sobrescreve) |
 | `GET /profile/weights?de=&ate=` | datas `yyyy-mm-dd`, máx. 366 dias | `200 [{ data, pesoKg }]` por data crescente; `400` se intervalo inválido |
 
+### Meta diária (`/goals`)
+
+Todas exigem `Authorization: Bearer <token>`. Nenhuma rota loga body ou query.
+
+| Rota | Entrada | Resposta |
+|---|---|---|
+| `GET /goals?data=` | `data` `yyyy-mm-dd` (default: hoje, UTC) | `200 GoalDto` (inclui `origem`: `manual` \| `sugerida`); `404` sem meta vigente; `400` data inválida |
+| `PUT /goals` | `{ kcal, proteinaG, carboG, gorduraG, vigenteDesde?, origem? }`; sem `origem` → `manual` | `200 GoalDto` (insere; o histórico fica) |
+| `GET /goals/suggestion?data=` | `data` `yyyy-mm-dd` (default: hoje, UTC; define a idade) | `200 SugestaoMetaDto` (calculada do perfil + última pesagem; **não grava**); `409 { erro, faltando: [...] }` perfil incompleto ou sem pesagem; `422 { erro }` idade fora de 18–100; `400` data inválida |
+
 Decisão: incoerência do perfil responde **400** (não 422), com a lista `erros`.
 
 Regra do `PATCH`: um erro de coerência bloqueia se é novo em relação ao perfil salvo **ou** se o
