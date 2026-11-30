@@ -5,6 +5,7 @@ import {
   NascimentoSchema,
   OnboardingActionSchema,
   OnboardingIncompleteResponseSchema,
+  ProfileCoherenceResponseSchema,
   ProfileDtoSchema,
   SetGoalSchema,
   SugestaoMetaDtoSchema,
@@ -294,5 +295,15 @@ describe("origem da meta", () => {
     expect(ok(GoalDtoSchema, dto)).toBe(true);
     expect(ok(GoalDtoSchema, { ...dto, origem: "manual" })).toBe(true);
     expect(ok(GoalDtoSchema, { ...dto, origem: "x" })).toBe(false);
+  });
+});
+
+describe("ProfileCoherenceResponseSchema (400 de coerência do PATCH /profile)", () => {
+  it("aceita { erro, erros: [{campo, mensagem}] } e recusa sem erros", () => {
+    const erros = [{ campo: "pesoAlvoKg", mensagem: "Mensagem de teste" }];
+    expect(ok(ProfileCoherenceResponseSchema, { erro: "Mensagem de teste", erros })).toBe(true);
+    expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [] })).toBe(false);
+    expect(ok(ProfileCoherenceResponseSchema, { erro: "x" })).toBe(false);
+    expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [{ campo: "a" }] })).toBe(false);
   });
 });
