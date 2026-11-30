@@ -1,5 +1,10 @@
 import { type Db, userProfiles } from "@kcal/db";
-import { type ProfileDto, type UpdateProfileBody, validarCoerenciaPerfil } from "@kcal/shared";
+import {
+  type ErroPerfil,
+  type ProfileDto,
+  type UpdateProfileBody,
+  validarCoerenciaPerfil,
+} from "@kcal/shared";
 import { eq } from "drizzle-orm";
 import { ProfileValidationError } from "./errors";
 import { latestWeight } from "./latestWeight";
@@ -10,10 +15,21 @@ export interface UpdateProfileOptions {
   agora?: string | undefined;
 }
 
+const chave = (e: ErroPerfil) => `${e.campo}\u0000${e.mensagem}`;
+
 /**
  * Upsert parcial do perfil. Campo ausente (`undefined`) mantém o salvo; `null` explícito só limpa
- * `pesoAlvoKg` e `ritmo` (nos demais é ignorado). A coerência é checada sobre o perfil MESCLADO + o
- * peso atual (última pesagem); se houver erro lança `ProfileValidationError` e nada é gravado.
+ * `pesoAlvoKg` e `ritmo`.
+ *
+ * Coerência: `validarCoerenciaPerfil` roda sobre o perfil SALVO e sobre o MESCLADO, os dois com o
+ * mesmo peso atual (última pesagem). Um erro do mesclado bloqueia (lança `ProfileValidationError`,
+ * nada é gravado) se (a) é NOVO — campo + mensagem ausentes no salvo — ou (b) o `campo` dele está
+ * entre as chaves enviadas no PATCH (a pessoa está gravando esse valor incoerente agora). Erro
+ * herdado em campo não enviado não bloqueia. Motivo: `logWeight` não valida (pesar é fato), então
+ * uma pesagem pode deixar o salvo incoerente (ex.: perder com alvo 70 e pesagem 69); isso não pode
+ * travar um PATCH de `{atividade}`, mas `{pesoAlvoKg: 71}` é recusado. Primeiro PATCH (sem linha
+ * salva) = salvo sem erros.
+ *
  * A entrada já vem validada pelo `UpdateProfileSchema` (faixas, formatos) na rota.
  */
 export function updateProfile(
@@ -27,6 +43,8 @@ export function updateProfile(
     const atual = tx.select().from(userProfiles).where(eq(userProfiles.userId, userId)).get();
     const pesoAtualKg = latestWeight(tx, userId)?.pesoKg ?? null;
 
+    // `??` nos obrigatórios: `null` neles é ignorado (mantém o salvo) porque a rota já o recusa
+    // (`UpdateProfileSchema` só aceita null em pesoAlvoKg/ritmo); aqui é só defesa.
     const mesclado = {
       objetivo: input.objetivo ?? atual?.objetivo ?? null,
       alturaCm: input.alturaCm ?? atual?.alturaCm ?? null,
@@ -37,8 +55,18 @@ export function updateProfile(
       ritmo: input.ritmo !== undefined ? input.ritmo : (atual?.ritmo ?? null),
     };
 
-    const erros = validarCoerenciaPerfil({ ...mesclado, pesoAtualKg });
-    if (erros.length > 0) throw new ProfileValidationError(erros);
+    const antes = new Set(
+      atual ? validarCoerenciaPerfil({ ...atual, pesoAtualKg }).map(chave) : [],
+    );
+    const enviados = new Set(
+      Object.entries(input)
+        .filter(([, v]) => v !== undefined)
+        .map(([k]) => k),
+    );
+    const bloqueantes = validarCoerenciaPerfil({ ...mesclado, pesoAtualKg }).filter(
+      (e) => !antes.has(chave(e)) || enviados.has(e.campo),
+    );
+    if (bloqueantes.length > 0) throw new ProfileValidationError(bloqueantes);
 
     const row = tx
       .insert(userProfiles)
