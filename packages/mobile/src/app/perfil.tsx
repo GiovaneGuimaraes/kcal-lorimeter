@@ -307,13 +307,16 @@ export default function PerfilScreen() {
             <Text accessibilityRole="header" style={styles.secao}>
               OBJETIVO E DADOS
             </Text>
-            <SegmentedRow
-              label="Objetivo"
-              options={OBJETIVO_OPCOES}
-              value={rascunho.objetivo}
-              onChange={(v) => mudar("objetivo", v)}
-              disabled={ocupado}
-            />
+            <View style={styles.atividade}>
+              <Text style={styles.rotulo}>Objetivo</Text>
+              <OptionList
+                label="Objetivo"
+                options={OBJETIVO_OPCOES}
+                value={rascunho.objetivo}
+                onChange={(v) => mudar("objetivo", v)}
+                disabled={ocupado}
+              />
+            </View>
             <ErrorMessage>{erros.objetivo}</ErrorMessage>
             <Field
               label="Altura (cm)"

@@ -346,7 +346,7 @@ describe("Passo 06 — SUA META.", () => {
   });
 
   it("idade fora da faixa (422): sem sugestão, só os 4 campos manuais; grava manual", async () => {
-    const msg = "A sugestão automática vale para quem tem de 18 a 100 anos";
+    const msg = "A sugestão automática vale para quem tem de 18 a 100 anos.";
     const fetchMock = api({ sugestao: jsonResponse(422, { erro: msg }) });
     await renderMeta();
     const user = userEvent.setup();
@@ -449,7 +449,7 @@ describe("/sugestao — RECALCULAR SUGESTÃO (fora do onboarding)", () => {
     const fetchMock = api({ perfil: CONCLUIDO });
     await renderSugestao();
 
-    expect(screen.getByRole("header", { name: "Recalcular sugestão" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Recalcular" })).toBeOnTheScreen();
     expect(screen.queryByText(/Passo 06/)).toBeNull();
     await userEvent.setup().press(screen.getByRole("button", { name: "Usar esta meta" }));
 

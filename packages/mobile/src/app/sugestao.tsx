@@ -22,7 +22,7 @@ export default function SugestaoScreen() {
       onPronto={voltarAoPerfil}
       completarDados={{ titulo: "Voltar ao perfil", onPress: voltarAoPerfil }}
       moldura={(p) => (
-        <TelaCartaz barra="Recalcular sugestão" titulo="Sua meta." onBack={voltarAoPerfil} {...p} />
+        <TelaCartaz barra="Recalcular" titulo="Sua meta." onBack={voltarAoPerfil} {...p} />
       )}
     />
   );

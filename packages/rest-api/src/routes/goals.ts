@@ -54,7 +54,7 @@ export function goalsRoutes({ db, jwtSecret }: AppDeps): Hono<AuthedEnv> {
     }
     if (r.tipo === "indisponivel") {
       return c.json<ErrorResponse>(
-        { erro: "A sugestão automática vale para quem tem de 18 a 100 anos" },
+        { erro: "A sugestão automática vale para quem tem de 18 a 100 anos." },
         422,
       );
     }
