@@ -10,5 +10,6 @@ export function toGoal(row: typeof dailyGoals.$inferSelect): Goal {
     carboG: row.carboG,
     gorduraG: row.gorduraG,
     vigenteDesde: row.vigenteDesde,
+    origem: row.origem,
   };
 }
