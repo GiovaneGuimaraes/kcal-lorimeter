@@ -41,7 +41,8 @@ export default function RootLayout() {
  * - com sessão e onboarding resolvido: o app (`index`, `revisao`, `meta`, `lancamento`, `perfil`).
  *
  * Enquanto a sessão, o perfil ou as fontes carregam, mostra o indicador de carregamento. Se a fonte
- * falhar, segue com a fonte do sistema; se o `GET /profile` falhar, segue para o app.
+ * falhar, segue com a fonte do sistema; se o `GET /profile` falhar, segue para o app. "Pendente" é
+ * decidido na primeira carga da sessão: um `refresh()` posterior não manda ninguém ao onboarding.
  *
  * Depois que o `Stack` montou ele não é mais desmontado (desmontar e remontar quebra o
  * redirecionamento do `Stack.Protected`): no login, enquanto o `GET /profile` não volta, a tela de
