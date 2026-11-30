@@ -18,6 +18,7 @@
     "@kcal/goals-core": "workspace:*",
     "@kcal/foods-core": "workspace:*",
     "@kcal/nutrition-core": "workspace:*",
+    "@kcal/profile-core": "workspace:*",
     "@kcal/llm": "workspace:*",
     "@kcal/shared": "workspace:*",
     "@kcal/stt": "workspace:*",

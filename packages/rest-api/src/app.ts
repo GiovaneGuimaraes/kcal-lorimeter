@@ -7,6 +7,7 @@ import { entriesRoutes } from "./routes/entries";
 import { foodsRoutes } from "./routes/foods";
 import { goalsRoutes } from "./routes/goals";
 import { meRoutes } from "./routes/me";
+import { profileRoutes } from "./routes/profile";
 import { voiceRoutes } from "./routes/voice";
 import type { AppDeps } from "./types";
 
@@ -34,6 +35,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/auth", authRoutes(deps));
   app.route("/me", meRoutes(deps));
   app.route("/goals", goalsRoutes(deps));
+  app.route("/profile", profileRoutes(deps));
   app.route("/foods", foodsRoutes(deps));
   app.route("/entries", entriesRoutes(deps));
   app.route("/days", daysRoutes(deps));

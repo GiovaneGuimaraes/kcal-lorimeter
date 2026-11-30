@@ -256,6 +256,9 @@ importers:
       '@kcal/nutrition-core':
         specifier: workspace:*
         version: link:../nutrition-core
+      '@kcal/profile-core':
+        specifier: workspace:*
+        version: link:../profile-core
       '@kcal/shared':
         specifier: workspace:*
         version: link:../shared

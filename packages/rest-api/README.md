@@ -53,6 +53,25 @@ TOKEN=$(curl -s -X POST http://localhost:3000/auth/login \
 curl -s http://localhost:3000/me -H "Authorization: Bearer $TOKEN"
 ```
 
+### Perfil e pesagens (`/profile`)
+
+Todas exigem `Authorization: Bearer <token>`; o `userId` vem só do token. Nenhuma rota loga body ou
+query (peso, altura e nascimento são dado de saúde).
+
+| Método e rota | Body / query | Resposta |
+|---|---|---|
+| `GET /profile` | — | `200 ProfileDto` sempre; campos `null` se ainda não há perfil; inclui `pesoAtualKg` (última pesagem) e timestamps do onboarding |
+| `PATCH /profile` | `UpdateProfileSchema` (parcial, strict) | `200 ProfileDto`; `400 { erro }` (campo desconhecido, faixa, enum); `400 { erro, erros: [{campo, mensagem}] }` (incoerência, sem valores) |
+| `POST /profile/onboarding` | `{ acao: "concluir" \| "pular" }` | `200 ProfileDto`; `409 { erro, faltando: [...] }` se `concluir` com dados faltando |
+| `POST /profile/weights` | `{ pesoKg, data? }` (default: hoje, UTC; o app manda a data local) | `200 { data, pesoKg }` (uma pesagem por dia: repetir sobrescreve) |
+| `GET /profile/weights?de=&ate=` | datas `yyyy-mm-dd`, máx. 366 dias | `200 [{ data, pesoKg }]` por data crescente; `400` se intervalo inválido |
+
+Decisão: incoerência do perfil responde **400** (não 422), com a lista `erros`.
+
+Regra do `PATCH`: um erro de coerência bloqueia se é novo em relação ao perfil salvo **ou** se o
+campo dele foi enviado no PATCH. O app deve enviar só os campos alterados: reenviar um
+`pesoAlvoKg` que ficou incoerente depois de uma pesagem é recusado com o erro do alvo.
+
 ## Rotas autenticadas novas
 
 Use o middleware `requireUser(jwtSecret)` (`src/middleware/require-user.ts`) e leia
