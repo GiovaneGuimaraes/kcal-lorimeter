@@ -182,6 +182,56 @@ describe("profile-core", () => {
       );
       expect(atualizadoEm(ana)).toBeUndefined();
     });
+
+    describe("pesagem deixa o perfil salvo incoerente: só erro NOVO lança", () => {
+      beforeEach(() => {
+        logWeight(handle.db, ana, { data: "2026-08-01", pesoKg: 75 });
+        updateProfile(handle.db, ana, { objetivo: "perder", alturaCm: 170, pesoAlvoKg: 70 });
+        // Alcançou (e passou) o alvo: o salvo fica incoerente (alvo >= atual com objetivo perder).
+        logWeight(handle.db, ana, { data: "2026-08-20", pesoKg: 69 });
+      });
+
+      it("(a) PATCH sem relação ({atividade}) é aceito e grava", () => {
+        const p = updateProfile(
+          handle.db,
+          ana,
+          { atividade: "moderado" },
+          { agora: "2026-08-21T10:00:00.000Z" },
+        );
+        expect(p).toMatchObject({ atividade: "moderado", pesoAlvoKg: 70, pesoAtualKg: 69 });
+        expect(atualizadoEm(ana)).toBe("2026-08-21T10:00:00.000Z");
+      });
+
+      it("(b) incoerência NOVA continua lançando, com só o erro novo", () => {
+        let erro: unknown;
+        try {
+          updateProfile(handle.db, ana, { objetivo: "ganhar", pesoAlvoKg: 65 });
+        } catch (e) {
+          erro = e;
+        }
+        expect(erro).toBeInstanceOf(ProfileValidationError);
+        expect((erro as ProfileValidationError).erros).toEqual([
+          {
+            campo: "pesoAlvoKg",
+            mensagem: "Para ganhar peso, o peso-alvo precisa ser maior que o atual.",
+          },
+        ]);
+
+        // Mesmo campo, mensagem nova (IMC do alvo < 18,5) também lança.
+        expect(() => updateProfile(handle.db, ana, { pesoAlvoKg: 50 })).toThrow(
+          ProfileValidationError,
+        );
+        expect(getProfile(handle.db, ana)).toMatchObject({ objetivo: "perder", pesoAlvoKg: 70 });
+      });
+
+      it("(c) novo alvo coerente ({pesoAlvoKg: 65}) é aceito", () => {
+        expect(updateProfile(handle.db, ana, { pesoAlvoKg: 65 })).toMatchObject({
+          objetivo: "perder",
+          pesoAlvoKg: 65,
+          pesoAtualKg: 69,
+        });
+      });
+    });
   });
 
   describe("setOnboardingState", () => {
@@ -299,6 +349,26 @@ describe("profile-core", () => {
       expect(() => listWeights(handle.db, ana, { de: "2026-02-01", ate: "2026-01-01" })).toThrow(
         WeightRangeError,
       );
+    });
+
+    it("a mensagem de WeightRangeError não ecoa as datas recebidas", () => {
+      for (const input of [
+        { de: "2026-01-01", ate: "2027-01-03" },
+        { de: "2026-02-01", ate: "2026-01-01" },
+        { de: "2026-13-45", ate: "2026-01-01" },
+      ]) {
+        let erro: unknown;
+        try {
+          listWeights(handle.db, ana, input);
+        } catch (e) {
+          erro = e;
+        }
+        expect(erro).toBeInstanceOf(WeightRangeError);
+        const msg = (erro as Error).message;
+        expect(msg).not.toContain(input.de);
+        expect(msg).not.toContain(input.ate);
+        expect(msg).not.toMatch(/\d{4}-\d{2}/);
+      }
     });
   });
 
