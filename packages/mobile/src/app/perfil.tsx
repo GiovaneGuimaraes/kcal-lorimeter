@@ -1,7 +1,484 @@
+import {
+  type Atividade,
+  type GoalDto,
+  type Objetivo,
+  PesoKgSchema,
+  type ProfileDto,
+  type Ritmo,
+  type SexoCalculo,
+  type UpdateProfileBody,
+  UpdateProfileSchema,
+  type WeightDto,
+} from "@kcal/shared";
 import { router } from "expo-router";
-import { PlaceholderScreen } from "../onboarding/placeholder";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { errorMessage } from "../api/client";
+import { getGoal } from "../api/goals";
+import {
+  camposAlterados,
+  listWeights,
+  logWeight,
+  ProfileCoherenceError,
+  updateProfile,
+} from "../api/profile";
+import { useSession } from "../auth/session";
+import { addDays, todayLocal } from "../day/dates";
+import {
+  ATIVIDADE_OPTIONS,
+  brToIso,
+  isoToBr,
+  isoToDayMonth,
+  OBJETIVO_OPTIONS,
+  ritmoOptions,
+  SEXO_OPTIONS,
+} from "../profile/perfil-format";
+import { useProfile } from "../profile/profile-store";
+import { SegmentedRow } from "../ui/choice";
+import { Button, ErrorMessage, Field, TopBar } from "../ui/components";
+import { formatGrams, formatKcal, parseNumber } from "../ui/format";
+import { textStyles, theme } from "../ui/theme";
+import { fieldErrors } from "../ui/validation";
+import { useReview } from "../voice/review-store";
 
-/** Perfil (provisório: só o título; conteúdo nas próximas tarefas). */
-export default function PerfilScreen() {
-  return <PlaceholderScreen titulo="Perfil" onBack={() => router.back()} />;
+const c = theme.color;
+
+export const AVISO_ESTIMATIVA =
+  "Esta é uma estimativa a partir de fórmulas usadas por nutricionistas. Não substitui orientação de um profissional de saúde.";
+
+/** Quantas pesagens da janela de 30 dias a lista mostra (mais recentes primeiro). */
+const PESAGENS_VISIVEIS = 7;
+
+type Rascunho = {
+  objetivo: Objetivo | null;
+  alturaCm: string;
+  nascimento: string;
+  sexoCalculo: SexoCalculo | null;
+  atividade: Atividade | null;
+  pesoAlvoKg: string;
+  ritmo: Ritmo | null;
+};
+
+function kgTexto(kg: number | null): string {
+  return kg == null ? "" : String(kg).replace(".", ",");
 }
+
+function rascunhoDe(p: ProfileDto): Rascunho {
+  return {
+    objetivo: p.objetivo,
+    alturaCm: p.alturaCm == null ? "" : String(p.alturaCm),
+    nascimento: isoToBr(p.nascimento),
+    sexoCalculo: p.sexoCalculo,
+    atividade: p.atividade,
+    pesoAlvoKg: kgTexto(p.pesoAlvoKg),
+    ritmo: p.ritmo,
+  };
+}
+
+/**
+ * Monta o corpo do PATCH a partir do rascunho. Campo vazio que a API não aceita limpar fica de
+ * fora; só `pesoAlvoKg` e `ritmo` aceitam `null` (limpar o alvo). `camposAlterados` tira depois o
+ * que não mudou.
+ */
+function corpoDe(
+  r: Rascunho,
+  atual: ProfileDto,
+): { corpo: UpdateProfileBody; erros: Record<string, string> } {
+  const erros: Record<string, string> = {};
+  const corpo: Record<string, unknown> = {};
+  if (r.objetivo) corpo.objetivo = r.objetivo;
+  if (r.alturaCm.trim() !== "") corpo.alturaCm = parseNumber(r.alturaCm);
+  if (r.nascimento.trim() !== "") {
+    const iso = brToIso(r.nascimento);
+    if (iso) corpo.nascimento = iso;
+    else erros.nascimento = "Use o formato DD/MM/AAAA";
+  }
+  if (r.sexoCalculo) corpo.sexoCalculo = r.sexoCalculo;
+  if (r.atividade) corpo.atividade = r.atividade;
+  if (r.pesoAlvoKg.trim() !== "") {
+    corpo.pesoAlvoKg = parseNumber(r.pesoAlvoKg);
+    if (r.ritmo) corpo.ritmo = r.ritmo;
+  } else if (atual.pesoAlvoKg != null) {
+    // Campo esvaziado: é limpar o alvo (e o ritmo, que só existe com alvo).
+    corpo.pesoAlvoKg = null;
+    corpo.ritmo = null;
+  }
+  return { corpo: corpo as UpdateProfileBody, erros };
+}
+
+/**
+ * Perfil (§ 4 "Editar depois"): objetivo e dados editáveis com PATCH só do que mudou, peso atual e
+ * pesagens, meta atual com origem, aviso fixo e "SAIR". Editar o perfil **não** mexe na meta: ela
+ * só muda por `/meta` (PUT /goals). Dado de saúde fica só em memória (nada de storage nem log).
+ */
+export default function PerfilScreen() {
+  const { profile, refresh, setProfile } = useProfile();
+  const { user, signOut } = useSession();
+  const { setReview } = useReview();
+  const hoje = todayLocal();
+
+  const [rascunho, setRascunho] = useState<Rascunho | null>(profile ? rascunhoDe(profile) : null);
+  const [salvando, setSalvando] = useState(false);
+  const [erros, setErros] = useState<Record<string, string>>({});
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const [pesoTexto, setPesoTexto] = useState(kgTexto(profile?.pesoAtualKg ?? null));
+  const [pesando, setPesando] = useState(false);
+  const [erroPeso, setErroPeso] = useState<string | undefined>();
+  const [pesagens, setPesagens] = useState<WeightDto[]>([]);
+  const [meta, setMeta] = useState<GoalDto | null>(null);
+  const [erroCarga, setErroCarga] = useState<string | null>(null);
+
+  // O perfil pode chegar depois da tela (ex.: "tentar de novo"): preenche o rascunho uma vez.
+  useEffect(() => {
+    if (profile && !rascunho) {
+      setRascunho(rascunhoDe(profile));
+      setPesoTexto(kgTexto(profile.pesoAtualKg));
+    }
+  }, [profile, rascunho]);
+
+  const carregarPesagens = useCallback(async () => {
+    try {
+      setPesagens(await listWeights({ de: addDays(hoje, -29), ate: hoje }));
+    } catch (err) {
+      setErroCarga(errorMessage(err));
+    }
+  }, [hoje]);
+
+  useEffect(() => {
+    let ativo = true;
+    void carregarPesagens();
+    getGoal(hoje)
+      .then((g) => {
+        if (ativo) setMeta(g);
+      })
+      .catch((err) => {
+        if (ativo) setErroCarga(errorMessage(err));
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [hoje, carregarPesagens]);
+
+  function voltar() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
+
+  function mudar<K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) {
+    setRascunho((r) => (r ? { ...r, [campo]: valor } : r));
+    setAviso(null);
+  }
+
+  async function enviarPatch(corpo: UpdateProfileBody) {
+    if (!profile) return;
+    setSalvando(true);
+    setErro(null);
+    setErros({});
+    try {
+      const novo = await updateProfile(corpo, profile);
+      setProfile(novo);
+      setRascunho(rascunhoDe(novo));
+      setAviso("Dados salvos.");
+    } catch (err) {
+      if (err instanceof ProfileCoherenceError) {
+        const porCampo: Record<string, string> = {};
+        for (const e of err.erros) if (!(e.campo in porCampo)) porCampo[e.campo] = e.mensagem;
+        setErros(porCampo);
+        setAviso(null);
+      } else {
+        setErro(errorMessage(err));
+      }
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function salvar() {
+    if (!profile || !rascunho) return;
+    const { corpo, erros: errosForma } = corpoDe(rascunho, profile);
+    const mudou = camposAlterados(corpo, profile);
+    const vazio = Object.keys(mudou).length === 0;
+    if (vazio && Object.keys(errosForma).length === 0) {
+      setAviso("Nada mudou.");
+      return;
+    }
+    const parsed = UpdateProfileSchema.safeParse(mudou);
+    const errosSchema = vazio || parsed.success ? {} : fieldErrors(parsed.error.issues);
+    const todos = { ...errosSchema, ...errosForma };
+    if (Object.keys(todos).length > 0) {
+      setErros(todos);
+      setAviso(null);
+      return;
+    }
+    await enviarPatch(mudou);
+  }
+
+  async function limparAlvo() {
+    await enviarPatch({ pesoAlvoKg: null, ritmo: null });
+  }
+
+  async function registrarPeso() {
+    const parsed = PesoKgSchema.safeParse(parseNumber(pesoTexto));
+    if (!parsed.success) {
+      setErroPeso(parsed.error.issues[0]?.message);
+      return;
+    }
+    setErroPeso(undefined);
+    setErro(null);
+    setPesando(true);
+    try {
+      // `data` local: o default da API é a data UTC, que vira o dia errado à noite no Brasil.
+      await logWeight({ pesoKg: parsed.data, data: todayLocal() });
+      await Promise.all([refresh(), carregarPesagens()]);
+      setAviso("Peso registrado.");
+    } catch (err) {
+      setErro(errorMessage(err));
+    } finally {
+      setPesando(false);
+    }
+  }
+
+  async function sair() {
+    // Transcrição pendente é dado sensível: some antes de a sessão encerrar (F-2).
+    setReview(null);
+    await signOut();
+  }
+
+  const ocupado = salvando || pesando;
+  const opcoesRitmo = ritmoOptions(rascunho?.objetivo ?? null);
+  const comAlvo = rascunho?.objetivo === "perder" || rascunho?.objetivo === "ganhar";
+  const recentes = [...pesagens].reverse().slice(0, PESAGENS_VISIVEIS);
+
+  return (
+    <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
+      <TopBar title="Perfil" onBack={voltar} />
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.conta}>{user ? `${user.nome} · ${user.email}` : ""}</Text>
+
+        {profile?.onboardingPuladoEm != null && profile.onboardingConcluidoEm == null ? (
+          <View style={styles.completar}>
+            <Text accessibilityRole="header" style={styles.completarTitulo}>
+              COMPLETAR PERFIL
+            </Text>
+            <Text style={styles.texto}>
+              Preencha os dados abaixo para a app poder sugerir uma meta.
+            </Text>
+          </View>
+        ) : null}
+
+        {!profile || !rascunho ? (
+          <View style={styles.bloco}>
+            <ErrorMessage>Não foi possível carregar o seu perfil.</ErrorMessage>
+            <Button title="Tentar de novo" variant="secondary" onPress={() => void refresh()} />
+          </View>
+        ) : (
+          <>
+            <Text accessibilityRole="header" style={styles.secao}>
+              OBJETIVO E DADOS
+            </Text>
+            <SegmentedRow
+              label="Objetivo"
+              options={OBJETIVO_OPTIONS}
+              value={rascunho.objetivo}
+              onChange={(v) => mudar("objetivo", v)}
+              disabled={ocupado}
+            />
+            <ErrorMessage>{erros.objetivo}</ErrorMessage>
+            <Field
+              label="Altura (cm)"
+              value={rascunho.alturaCm}
+              onChangeText={(t) => mudar("alturaCm", t)}
+              error={erros.alturaCm}
+              keyboardType="number-pad"
+              editable={!ocupado}
+            />
+            <Field
+              label="Nascimento (DD/MM/AAAA)"
+              value={rascunho.nascimento}
+              onChangeText={(t) => mudar("nascimento", t)}
+              error={erros.nascimento}
+              placeholder="20/05/1990"
+              keyboardType="numbers-and-punctuation"
+              editable={!ocupado}
+            />
+            <SegmentedRow
+              label="Sexo para o cálculo"
+              options={SEXO_OPTIONS}
+              value={rascunho.sexoCalculo}
+              onChange={(v) => mudar("sexoCalculo", v)}
+              disabled={ocupado}
+            />
+            <ErrorMessage>{erros.sexoCalculo}</ErrorMessage>
+            <AtividadeList
+              value={rascunho.atividade}
+              onChange={(v) => mudar("atividade", v)}
+              disabled={ocupado}
+            />
+            <ErrorMessage>{erros.atividade}</ErrorMessage>
+            {comAlvo ? (
+              <>
+                <Field
+                  label="Peso-alvo (kg)"
+                  value={rascunho.pesoAlvoKg}
+                  onChangeText={(t) => mudar("pesoAlvoKg", t)}
+                  error={erros.pesoAlvoKg}
+                  keyboardType="decimal-pad"
+                  editable={!ocupado}
+                />
+                {opcoesRitmo.length > 0 && rascunho.pesoAlvoKg.trim() !== "" ? (
+                  <SegmentedRow
+                    label="Ritmo"
+                    options={opcoesRitmo}
+                    value={rascunho.ritmo}
+                    onChange={(v) => mudar("ritmo", v)}
+                    disabled={ocupado}
+                  />
+                ) : null}
+                <ErrorMessage>{erros.ritmo}</ErrorMessage>
+                {profile.pesoAlvoKg != null ? (
+                  <Button
+                    title="Limpar peso-alvo"
+                    variant="secondary"
+                    disabled={ocupado}
+                    onPress={() => void limparAlvo()}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            <ErrorMessage>{erro}</ErrorMessage>
+            {aviso ? (
+              <Text accessibilityLiveRegion="polite" style={styles.texto}>
+                {aviso}
+              </Text>
+            ) : null}
+            <Button title="Salvar dados" busy={salvando} disabled={pesando} onPress={salvar} />
+
+            <Text accessibilityRole="header" style={styles.secao}>
+              PESO
+            </Text>
+            <Field
+              label="Peso atual (kg)"
+              value={pesoTexto}
+              onChangeText={setPesoTexto}
+              error={erroPeso}
+              keyboardType="decimal-pad"
+              editable={!ocupado}
+            />
+            <Button
+              title="Registrar peso"
+              busy={pesando}
+              disabled={salvando}
+              onPress={registrarPeso}
+            />
+            {recentes.length > 0 ? (
+              <View style={styles.lista}>
+                {recentes.map((w) => (
+                  <View key={w.data} style={styles.linha}>
+                    <Text style={styles.texto}>{isoToDayMonth(w.data)}</Text>
+                    <Text style={styles.texto}>{`${formatGrams(w.pesoKg)} kg`}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.mudo}>Nenhuma pesagem nos últimos 30 dias.</Text>
+            )}
+          </>
+        )}
+
+        <Text accessibilityRole="header" style={styles.secao}>
+          META ATUAL
+        </Text>
+        {meta ? (
+          <View style={styles.bloco}>
+            <Text style={styles.kcal}>{`${formatKcal(meta.kcal)} kcal`}</Text>
+            <Text style={styles.texto}>
+              {`P ${formatGrams(meta.proteinaG)} g · C ${formatGrams(meta.carboG)} g · G ${formatGrams(meta.gorduraG)} g`}
+            </Text>
+            <Text style={styles.mudo}>
+              {meta.origem === "sugerida"
+                ? `SUGERIDA EM ${isoToDayMonth(meta.vigenteDesde)}`
+                : "MANUAL"}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.mudo}>Você ainda não definiu uma meta.</Text>
+        )}
+        <Button title="Editar meta" variant="secondary" onPress={() => router.push("/meta")} />
+        <ErrorMessage>{erroCarga}</ErrorMessage>
+
+        <Text style={styles.aviso}>{AVISO_ESTIMATIVA}</Text>
+
+        <Button title="Sair" variant="danger" onPress={() => void sair()} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+/** Cinco níveis de atividade em lista vertical (não cabem numa faixa só). */
+function AtividadeList(props: {
+  value: Atividade | null;
+  onChange(v: Atividade): void;
+  disabled?: boolean;
+}) {
+  return (
+    <View style={styles.atividade}>
+      <Text style={styles.rotulo}>Atividade</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Atividade" style={styles.opcoes}>
+        {ATIVIDADE_OPTIONS.map((opt, i) => {
+          const checked = opt.value === props.value;
+          return (
+            <Pressable
+              key={opt.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked, disabled: !!props.disabled }}
+              disabled={props.disabled}
+              onPress={() => props.onChange(opt.value)}
+              style={[styles.opcao, i > 0 && styles.opcaoDivisoria, checked && styles.opcaoMarcada]}
+            >
+              <Text style={styles.opcaoTexto}>{opt.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: c.paper },
+  container: { padding: theme.space.page, gap: theme.space.block },
+  conta: { ...textStyles.label, color: c.textMuted },
+  secao: { ...textStyles.mealTitle, color: c.ink },
+  texto: { ...textStyles.body, color: c.ink },
+  mudo: { ...textStyles.label, textTransform: "none", color: c.textMuted },
+  aviso: { ...textStyles.body, color: c.textMuted },
+  kcal: { ...textStyles.macroNumber, color: c.ink },
+  bloco: { gap: 6 },
+  completar: {
+    gap: 6,
+    padding: theme.space.row,
+    borderWidth: theme.border.heavy,
+    borderColor: c.ink,
+    backgroundColor: c.accent,
+  },
+  completarTitulo: { ...textStyles.label, color: c.ink },
+  lista: { borderTopWidth: theme.border.medium, borderColor: c.ink },
+  linha: {
+    minHeight: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderBottomWidth: theme.border.hair,
+    borderColor: c.hairline,
+  },
+  atividade: { gap: 6 },
+  rotulo: { ...textStyles.label, color: c.ink },
+  opcoes: { borderWidth: theme.border.heavy, borderColor: c.ink, borderRadius: theme.radius },
+  opcao: { minHeight: theme.touch, justifyContent: "center", paddingHorizontal: 12 },
+  opcaoDivisoria: { borderTopWidth: theme.border.heavy, borderColor: c.ink },
+  opcaoMarcada: { backgroundColor: c.accent },
+  opcaoTexto: { ...textStyles.label, color: c.ink },
+});
