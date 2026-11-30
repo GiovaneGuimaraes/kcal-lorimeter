@@ -220,6 +220,7 @@ describe("PerfilScreen", () => {
     api({ perfil: PERFIL_PULADO });
     await renderPerfil();
     expect(screen.getByText("COMPLETAR PERFIL")).toBeOnTheScreen();
+    expect(screen.getByText(/completar os dados abaixo e tocar em RECALCULAR/)).toBeOnTheScreen();
   });
 
   it("concluído não vê COMPLETAR PERFIL", async () => {
@@ -251,7 +252,7 @@ describe("PerfilScreen", () => {
     await renderPerfil();
     const user = userEvent.setup();
 
-    await user.press(screen.getByRole("radio", { name: "Manter" }));
+    await user.press(screen.getByRole("radio", { name: "Manter o peso" }));
     await user.press(screen.getByRole("button", { name: "Salvar dados" }));
 
     await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
@@ -336,5 +337,24 @@ describe("PerfilScreen", () => {
     await renderPerfil();
     await userEvent.setup().press(screen.getByRole("button", { name: "Editar meta" }));
     expect(router.push).toHaveBeenCalledWith("/meta");
+  });
+
+  it("rótulos de objetivo, sexo e atividade são os mesmos do onboarding", async () => {
+    api();
+    await renderPerfil();
+
+    for (const nome of ["Perder peso", "Manter o peso", "Ganhar massa", "Só acompanhar"]) {
+      expect(screen.getByRole("radio", { name: nome })).toBeOnTheScreen();
+    }
+    expect(screen.getByRole("radio", { name: "Prefiro não dizer" })).toBeOnTheScreen();
+    expect(screen.queryByText("Prefiro não informar")).toBeNull();
+    expect(screen.getByText("Sentado quase o dia todo, sem treino.")).toBeOnTheScreen();
+  });
+
+  it("RECALCULAR SUGESTÃO abre /sugestao", async () => {
+    api({ perfil: PERFIL_PULADO });
+    await renderPerfil();
+    await userEvent.setup().press(screen.getByRole("button", { name: "Recalcular sugestão" }));
+    expect(router.push).toHaveBeenCalledWith("/sugestao");
   });
 });

@@ -34,6 +34,7 @@ const rotas = {
   meta: () => <Text>tela de meta</Text>,
   lancamento: () => <Text>tela de lançamento</Text>,
   perfil: () => <Text>tela de perfil</Text>,
+  sugestao: () => <Text>tela de sugestão</Text>,
   "onboarding/_layout": OnboardingLayout,
   "onboarding/index": OnboardingIndex,
   "onboarding/objetivo": () => <Text>passo objetivo</Text>,
@@ -179,6 +180,23 @@ describe("RootLayout (gate do onboarding)", () => {
 
     expect(await screen.findByText("passo objetivo")).toBeOnTheScreen();
     expect(router.getPathname()).toBe("/onboarding/objetivo");
+  });
+
+  it("pendente: /sugestao não aparece (cai no onboarding)", async () => {
+    apiCom(PERFIL_VAZIO);
+    const router = await renderRouter(rotas, { initialUrl: "/sugestao" });
+
+    expect(await screen.findByText("passo objetivo")).toBeOnTheScreen();
+    expect(screen.queryByText("tela de sugestão")).toBeNull();
+    expect(router.getPathname()).toBe("/onboarding/objetivo");
+  });
+
+  it("concluído ou pulado: /sugestao disponível", async () => {
+    apiCom(PERFIL_PULADO);
+    const router = await renderRouter(rotas, { initialUrl: "/sugestao" });
+
+    expect(await screen.findByText("tela de sugestão")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/sugestao");
   });
 
   it("concluído → painel", async () => {

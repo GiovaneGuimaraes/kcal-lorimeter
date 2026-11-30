@@ -85,3 +85,87 @@ const styles = StyleSheet.create({
   },
   textOff: { color: c.textFaint },
 });
+
+type ListOption<T extends string> = { value: T; label: string; descricao: string };
+
+type OptionListProps<T extends string> = {
+  /** Nome do grupo lido pelo leitor de tela (ex.: "Objetivo"). */
+  label: string;
+  options: readonly ListOption<T>[];
+  value: NoInfer<T> | null;
+  onChange(value: NoInfer<T>): void;
+  disabled?: boolean;
+};
+
+/**
+ * Escolha única com explicação (objetivo, nível de atividade): lista vertical de rádios de largura
+ * total, borda 3, opção marcada com fundo `accent`; rótulo display maiúsculo + linha mono. O nome
+ * acessível de cada rádio é o `label`; a explicação vai como dica (`accessibilityHint`).
+ */
+export function OptionList<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  disabled,
+}: OptionListProps<T>) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={list.box}>
+      {options.map((opt, i) => {
+        const checked = opt.value === value;
+        return (
+          <Pressable
+            key={opt.value}
+            accessibilityRole="radio"
+            accessibilityLabel={opt.label}
+            accessibilityHint={opt.descricao}
+            accessibilityState={{ checked, disabled: !!disabled }}
+            disabled={disabled}
+            onPress={() => onChange(opt.value)}
+            style={({ pressed }) => [
+              list.option,
+              i > 0 && list.divider,
+              (checked || (pressed && !disabled)) && styles.checked,
+            ]}
+          >
+            <View style={[list.radio, checked && list.radioChecked]} />
+            <View style={list.text}>
+              <Text style={list.label}>{opt.label}</Text>
+              <Text style={list.descricao}>{opt.descricao}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const list = StyleSheet.create({
+  box: {
+    alignSelf: "stretch",
+    borderWidth: theme.border.heavy,
+    borderColor: c.ink,
+    borderRadius: theme.radius,
+    backgroundColor: c.paper,
+  },
+  option: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: theme.space.row,
+  },
+  divider: { borderTopWidth: theme.border.heavy, borderColor: c.ink },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: theme.border.heavy,
+    borderColor: c.ink,
+    backgroundColor: c.paper,
+  },
+  radioChecked: { backgroundColor: c.ink },
+  text: { flex: 1, gap: 4 },
+  label: { ...textStyles.mealTitle, color: c.ink },
+  descricao: { ...textStyles.line, fontSize: 13, color: c.textMuted },
+});
