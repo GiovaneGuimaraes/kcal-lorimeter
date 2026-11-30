@@ -70,7 +70,11 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const setProfile = useCallback(
     (profile: ProfileDto) => {
-      if (activeToken) setLoaded({ token: activeToken, profile });
+      // Mesma guarda do `fetchFor`: um `setProfile` guardado de outra sessão (logout + login com
+      // outra conta) não pode gravar o perfil com o token antigo.
+      if (activeToken && tokenRef.current === activeToken) {
+        setLoaded({ token: activeToken, profile });
+      }
     },
     [activeToken],
   );

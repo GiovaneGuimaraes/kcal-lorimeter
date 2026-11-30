@@ -5,7 +5,7 @@ import { IBMPlexMono_400Regular } from "@expo-google-fonts/ibm-plex-mono/400Regu
 import { IBMPlexMono_600SemiBold } from "@expo-google-fonts/ibm-plex-mono/600SemiBold";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SessionProvider, useSession } from "../auth/session";
 import { ProfileProvider, useProfile } from "../profile/profile-store";
@@ -52,21 +52,22 @@ function RootNavigator() {
   const { status } = useSession();
   const { status: profileStatus, pendente } = useProfile();
   const [fontsLoaded, fontError] = useFonts(FONTS);
-  const stackMontado = useRef(false);
   const carregandoPerfil = profileStatus === "loading";
+  const baseCarregada = status !== "loading" && (fontsLoaded || fontError != null);
+  const podeMontarStack = baseCarregada && !carregandoPerfil;
+  // "Já esteve pronto": vira true no primeiro commit com o Stack na tela e não volta mais.
+  const [stackMontado, setStackMontado] = useState(false);
+  useEffect(() => {
+    if (podeMontarStack) setStackMontado(true);
+  }, [podeMontarStack]);
 
-  if (
-    status === "loading" ||
-    (!fontsLoaded && !fontError) ||
-    (carregandoPerfil && !stackMontado.current)
-  ) {
+  if (!baseCarregada || (carregandoPerfil && !stackMontado)) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={theme.color.ink} />
       </View>
     );
   }
-  stackMontado.current = true;
 
   const liberado = status === "signedIn" && !carregandoPerfil;
   return (
