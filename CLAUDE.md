@@ -27,7 +27,7 @@ biome.json · tsconfig.base.json (strict) · pnpm-workspace.yaml · .env.example
 packages/
   shared/    @kcal/shared    — schemas Zod/tipos; src/, test/, jest (ts-jest)
   rest-api/  @kcal/rest-api  — Hono; createApp({db,jwtSecret}); src/env.ts; routes/ + middleware/require-user.ts; README com os endpoints
-  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate)
+  db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; 0001_profile: user_profiles, weight_logs, daily_goals.origem — confira o SQL gerado, o drizzle-kit erra ADD COLUMN com CHECK)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
   stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
   llm/       @kcal/llm       — createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod
