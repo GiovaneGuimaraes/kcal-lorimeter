@@ -271,7 +271,7 @@ export default function PerfilScreen() {
 
         {!profile || !rascunho ? (
           <View style={styles.bloco}>
-            <ErrorMessage>Não foi possível carregar o seu perfil.</ErrorMessage>
+            <ErrorMessage>{"Não foi possível carregar o seu perfil."}</ErrorMessage>
             <Button title="Tentar de novo" variant="secondary" onPress={() => void refresh()} />
           </View>
         ) : (
