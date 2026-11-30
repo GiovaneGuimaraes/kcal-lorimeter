@@ -113,6 +113,24 @@
 
 ## Resolvidos
 
+### [2026-11-29] H-015 a H-021 — Onboarding (spike `docs/ONBOARDING.md`)
+- **Origem**: orquestrador (spike de onboarding). **Bloqueavam**: T-026 a T-038.
+- **Resposta do humano (2026-11-29)**: aprovou todas as recomendações do spike:
+  - **H-015 (a)**: o app **sugere** meta calculada; a pessoa confirma ou edita; aviso de que não é
+    orientação médica. Aplicado em `docs/PRODUTO.md` (F2 "meta sugerida ou manual", F9 "Onboarding").
+  - **H-016**: objetivos PERDER PESO · MANTER O PESO · GANHAR MASSA · SÓ ACOMPANHAR.
+  - **H-017 (b)**: Feminino / Masculino / Prefiro não dizer (usa a média), rótulo "SEXO PARA O
+    CÁLCULO" com uma linha explicando por que perguntamos.
+  - **H-018**: parâmetros como propostos (déficit máx. 20%, piso max(TMB, 1200/1500/1350),
+    proteína 1,8/1,6 g/kg com teto IMC 25, gordura 25% com mínimo 0,6 g/kg, alvo de perda com
+    IMC ≥ 18,5). Meta **manual** abaixo do piso é permitida, com aviso neutro.
+  - **H-019 (a)**: menor de 18 usa o app com meta manual, sem sugestão; aviso para menores,
+    gestantes e lactantes.
+  - **H-020 (a)+(1)**: pulável no passo 1; contas existentes veem o onboarding uma vez, com
+    "MANTER MINHA META".
+  - **H-021**: sim para pesagem (uma por dia) e card de peso no painel (sem gráfico nem previsão),
+    e linha de consentimento no passo dos dados.
+
 ### [2026-11-08] H-006 — Quem faz o merge das PRs?
 - **Resposta do humano (2026-11-12)**: pediu que o fluxo agêntico construísse a primeira versão.
   Aplicado como: o orquestrador integra as branches aprovadas pelo revisor na branch de trabalho

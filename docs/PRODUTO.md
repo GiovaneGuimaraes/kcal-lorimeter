@@ -42,13 +42,14 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 | # | Funcionalidade | Detalhe |
 |---|---|---|
 | F1 | Conta e login | Cada pessoa vê só os próprios dados. |
-| F2 | Meta diária | Kcal + gramas de proteína, carboidrato e gordura; editável. |
+| F2 | Meta diária (sugerida ou manual) | Kcal + gramas de proteína, carboidrato e gordura. O app **sugere** uma meta calculada a partir do perfil (F9); a pessoa confirma ou edita. Sempre editável; meta manual abaixo do piso de segurança é permitida, com aviso neutro. |
 | F3 | Base de alimentos padrão | Pré-carregada com os mais comuns (arroz, feijão, frango, ovo, batata, batata-doce, aveia, banana, whey…), macros por 100 g, com a fonte de cada valor. |
 | F4 | Alimentos da pessoa | Ela cadastra o próprio alimento (nome, apelidos, macros por 100 g ou por porção). Visível só para ela. |
 | F5 | Lançamento por voz | Gravar → transcrever → extrair itens → casar com alimentos → tela de revisão → salvar. |
 | F6 | Lançamento por texto/manual | Mesma tela de revisão, entrada digitada ou busca de alimento. |
 | F7 | Painel do dia | Total consumido × meta (kcal e macros), lista de lançamentos agrupada por refeição, editar/apagar lançamento. |
 | F8 | Histórico | Navegar entre dias. |
+| F9 | Onboarding | Objetivo (perder peso, manter o peso, ganhar massa, só acompanhar), peso, altura, nascimento, sexo para o cálculo, atividade e, se quiser, peso-alvo e ritmo → meta sugerida que a pessoa confirma. Pulável; editável depois no perfil. Pesagem (uma por dia) e card de peso no painel. Desenho em [`ONBOARDING.md`](ONBOARDING.md). |
 
 ### Depois do MVP (candidatas — ver `BACKLOG.md`)
 
@@ -95,7 +96,9 @@ revisão pede o peso.
 | Entidade | Campos principais |
 |---|---|
 | `users` | id, email, nome, criado_em |
-| `daily_goals` | user_id, kcal, proteina_g, carbo_g, gordura_g, vigente_desde |
+| `daily_goals` | user_id, kcal, proteina_g, carbo_g, gordura_g, vigente_desde, origem (`manual` / `sugerida`) |
+| `user_profiles` | user_id, objetivo, altura_cm, nascimento, sexo_calculo, atividade, peso_alvo_kg, ritmo, onboarding_concluido_em, onboarding_pulado_em (dado de saúde: nunca em log) |
+| `weight_logs` | user_id, data, peso_kg — uma pesagem por dia (registrar de novo sobrescreve) |
 | `foods` | id, **user_id (nulo = alimento padrão)**, nome, apelidos[], kcal/proteina/carbo/gordura **por 100 g**, porcao_padrao_g (opcional), nome_porcao, fonte |
 | `voice_logs` | id, user_id, transcricao, extracao_json, status (`pendente` / `confirmado` / `descartado`), criado_em |
 | `meal_entries` | id, user_id, data, refeicao, food_id, gramas, **kcal/proteina/carbo/gordura calculados (snapshot)**, origem (`voz` / `texto` / `manual`), voice_log_id |
@@ -104,7 +107,9 @@ Toda consulta de `foods` para uma pessoa retorna **padrões + os dela**, nunca o
 
 ## Fora do escopo do produto (por ora)
 
-- Recomendação nutricional, dieta ou meta "ideal" calculada pelo app — o app registra e soma, não
-  prescreve. Meta é a pessoa que define.
+- Dieta, cardápio ou orientação nutricional. A **meta sugerida** (F9, decisão H-015) é uma estimativa
+  por fórmula (Mifflin-St Jeor + fator de atividade), com piso de segurança e o aviso "não substitui
+  orientação de um profissional de saúde"; nada é gravado sem a pessoa confirmar. Menor de 18 não
+  recebe sugestão (só meta manual). Nenhum LLM participa do cálculo.
 - Micronutrientes (vitaminas, sódio, fibras) — candidato futuro.
 - Integração com balança, wearable ou app de academia.

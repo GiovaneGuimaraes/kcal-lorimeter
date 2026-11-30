@@ -10,7 +10,7 @@
 
 ## Roadmap do MVP (ordem sugerida)
 
-Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). **MVP (T-001 a T-014, T-017) mergeado na `main`.** Onda atual (handoff design D): T-018 a T-024 no `TODO-AI.md`.
+Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na `main`. Onda atual: onboarding (T-026 a T-038) no `TODO-AI.md`.
 
 | Id | Item | Complexidade | Falta para ficar pronto |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). **MVP (T-001 a T-
 - **Porções caseiras** ("colher de sopa", "concha", "unidade média") por alimento. Falta: decisão de produto sobre quais porções e de onde vêm os pesos.
 - **Refeições favoritas** ("meu café de sempre" lança vários itens de uma vez).
 - **Sugestão de macros para alimento desconhecido** a partir da tabela oficial, com confirmação — nunca gerada por LLM.
-- **Gráficos semanais/mensais** de kcal e macros.
+- **Gráficos semanais/mensais** de kcal e macros, com tendência de peso (média móvel 7 dias).
+- **Depois do onboarding**: média semanal de kcal × meta; recalibração adaptativa do gasto (≥ 14 dias, só sugestão); lembrete de pesagem; exportar/apagar dados (LGPD) antes de abrir para outras pessoas. Desenho em `docs/ONBOARDING.md` § 3.
 - **Código de barras / foto do prato.** Falta: decisão de produto e de custo.
-- **Exportar dados** (CSV).
 - **Trocar SQLite por Postgres** quando houver mais de um usuário real (Drizzle facilita).
