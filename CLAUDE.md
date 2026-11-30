@@ -29,6 +29,7 @@ packages/
   rest-api/  @kcal/rest-api  — Hono; createApp({db,jwtSecret}); src/env.ts; routes/ + middleware/require-user.ts; README com os endpoints
   db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; 0001_profile: user_profiles, weight_logs, daily_goals.origem — confira o SQL gerado: coluna nova com CHECK faz o drizzle-kit recriar a tabela com INSERT…SELECT da coluna que ainda não existe — troque por ADD COLUMN)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
+  energy-core/ @kcal/energy-core — meta sugerida, funções puras (idadeEm, tmbMifflin, gastoDiario, kcalAlvo com piso, pesoReferencia, dividirMacros, sugerirMeta) + constantes para "COMO CALCULAMOS"
   stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
   llm/       @kcal/llm       — createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod
   auth-core/ @kcal/auth-core — scrypt + JWT (jose v5); registerUser, authenticate, signSession, verifySession

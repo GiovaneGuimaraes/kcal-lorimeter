@@ -61,6 +61,12 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  packages/energy-core:
+    dependencies:
+      '@kcal/nutrition-core':
+        specifier: workspace:*
+        version: link:../nutrition-core
+
   packages/entries-core:
     dependencies:
       '@kcal/db':
