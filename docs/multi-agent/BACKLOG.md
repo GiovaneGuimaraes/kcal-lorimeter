@@ -17,6 +17,15 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na
 | T-015 | **Deploy da API** | alta | decisão de hospedagem (fora do escopo agora) |
 | T-016 | **Distribuição do app**: `eas.json` com perfis, build interno | média | H-007 |
 
+## Achados do onboarding (onda 2, 2026-11-30)
+
+- **Voltar do Android durante gravação** no passo 6 e em `/sugestao`: o "←" é bloqueado, o voltar do sistema não (`BackHandler`). Baixa.
+- **`PUT /goals` idêntico no mesmo `vigenteDesde`** ainda insere outra linha; dedup no servidor tiraria a dependência do cliente. Média.
+- **Contas antigas**: "PULAR POR AGORA" com destaque no passo 1 (§ 4) não foi feito; o passo 1 não sabe se há meta. Baixa.
+- **`NascimentoSchema` usa data UTC** para a idade mínima; perto da meia-noite pode divergir do app em um dia. Baixa.
+- **Aviso no web**: `accessibilityElementsHidden` nos `Svg` de `src/app/index.tsx` (PR #3) gera warning do React no web. Só se H-014 aprovar web.
+- **`/perfil`**: zerar `erroCarga` quando a releitura no foco dá certo. Baixa.
+
 ## Decisões de produto pendentes de brief
 
 - **Quantidade não dita na fala** ("comi frango"): hoje o prompt da extração devolve `quantidade: 1, unidade: "unidade"` como sentinela, indistinguível de "1 ovo". Falta: decidir se o contrato ganha `quantidade` opcional para a tela de revisão pedir o peso (sugestão do revisor da T-010).

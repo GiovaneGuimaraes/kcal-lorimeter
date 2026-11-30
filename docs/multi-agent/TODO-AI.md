@@ -11,7 +11,7 @@
 
 ## Fila — Onboarding (desenho: [`docs/ONBOARDING.md`](../ONBOARDING.md), "§" = seção dele)
 
-Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a. PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
+Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a (#4), T-029 a T-032 na PR 1b (#5). PR 2 inclui também T-037b (`/sugestao`: RECALCULAR SUGESTÃO fora do gate). PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
 Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM; dado inventado em teste.
 
 **Contratos da 1b que o app (T-033+) precisa respeitar** (vêm das revisões):
@@ -22,44 +22,8 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
   `data` local (`todayLocal()`); o default da API é UTC.
 - O tipo do 400 de coerência está declarado só na rota; se o app precisar, mova para `@kcal/shared`.
 
-### T-029 — `@kcal/profile-core`: perfil, estado do onboarding, pesagens
-- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: alta · **Depende de**: T-027, T-028
-- **Objetivo**: funções do § 5 "Cores" (upsert parcial, concluir/pular, pesagem por dia).
-- **Propósito**: uma fonte de verdade por pessoa, isolada por `user_id`.
-- **Fora de escopo**: cálculo de meta, rotas.
-- **Arquivos-alvo**: `packages/profile-core/**`.
-- **Critério de aceite**: duas pessoas isoladas; parcial não apaga campo; pesagem do dia sobrescreve; concluir incompleto lista `faltando`.
-- **Verificação**: 1.
-
-### T-030 — `goals-core`: `origem` e `suggestGoalForUser`
-- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-026, T-029
-- **Objetivo**: `setGoal`/`toGoal` com `origem`; sugestão = perfil + última pesagem + `sugerirMeta`.
-- **Propósito**: sugestão calculada no servidor a partir do que está salvo, sem gravar meta.
-- **Fora de escopo**: rotas.
-- **Arquivos-alvo**: `packages/goals-core/**`.
-- **Critério de aceite**: origem default `manual`; sugestão = energy-core; incompleto → `faltando`; nada inserido.
-- **Verificação**: 1.
-
-### T-031 — Rotas `/profile`, `/profile/onboarding`, `/profile/weights`
-- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-029
-- **Objetivo**: rotas do § 5 espelhando `goals.ts`.
-- **Propósito**: o app salva cada passo e as pesagens.
-- **Fora de escopo**: sugestão, telas.
-- **Arquivos-alvo**: `packages/rest-api/src/{app.ts,routes/profile.ts}`, `test/profile.test.ts`, `README.md`.
-- **Critério de aceite**: GET 200 com nulos; PATCH parcial; 409 `faltando`; isolamento; 401; peso não aparece no `console` num erro forçado.
-- **Verificação**: 1 e 2 (curl PATCH + GET).
-
-### T-032 — `GET /goals/suggestion` e `origem` no `PUT /goals`
-- **Status**: EM_REVISAO (PR 1b) · **Complexidade**: média · **Depende de**: T-030
-- **Objetivo**: sugestão 200 / 409 `faltando` / 422 idade; PUT aceita `origem`.
-- **Propósito**: o app mostra a sugestão e grava pelo caminho de hoje.
-- **Fora de escopo**: `GET /goals` (404 sem meta continua).
-- **Arquivos-alvo**: `packages/rest-api/src/routes/goals.ts`, `test/goals.test.ts`.
-- **Critério de aceite**: três status; `data` da query na idade; PUT sem `origem` → `manual`; sugestão não grava.
-- **Verificação**: 1.
-
 ### T-033 — App: cliente de perfil e gate do onboarding
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-031
+- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-031
 - **Objetivo**: `api/profile.ts`, `ProfileProvider`, `proximoPasso()` puro, `_layout` com os dois `Stack.Protected` (§ 4).
 - **Propósito**: quem não concluiu nem pulou cai no passo certo; quem concluiu nunca vê.
 - **Fora de escopo**: conteúdo das telas.
@@ -67,7 +31,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1.
 
 ### T-034 — App: `OptionList` e passos 1–2 (objetivo, corpo)
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-033
+- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-033
 - **Objetivo**: § 4 passos 1–2, PATCH a cada passo, "PULAR POR AGORA", consentimento (H-021).
 - **Propósito**: começar o onboarding no visual Cartaz salvando no servidor.
 - **Fora de escopo**: passos 3–6.
@@ -75,7 +39,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1.
 
 ### T-035 — App: passos 3–5 (nascimento/sexo, rotina, alvo/ritmo)
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-034
+- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-034
 - **Objetivo**: § 4 passos 3–5; data em 3 campos.
 - **Propósito**: completar os dados do cálculo com pouca digitação.
 - **Fora de escopo**: passo 6, perfil.
@@ -83,7 +47,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1.
 
 ### T-036 — App: passo 6 "SUA META" e conclusão
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-032, T-035
+- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-032, T-035
 - **Objetivo**: § 4 passo 6: sugestão, "COMO CALCULAMOS", aviso, ajustar, "MANTER MINHA META", menor → manual; PUT + concluir.
 - **Propósito**: sair do onboarding com uma meta confirmada pela pessoa.
 - **Fora de escopo**: card de peso.
@@ -91,7 +55,7 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
 - **Verificação**: 1 e 4 (onboarding no Expo Go).
 
 ### T-037 — App: tela `/perfil`
-- **Status**: PENDENTE · **Complexidade**: média · **Depende de**: T-033
+- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-033
 - **Objetivo**: § 4 "Editar depois"; iniciais abrem `/perfil`.
 - **Propósito**: editar depois sem refazer o onboarding.
 - **Fora de escopo**: gráfico, apagar conta.

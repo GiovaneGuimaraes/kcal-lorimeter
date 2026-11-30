@@ -38,7 +38,7 @@ packages/
   profile-core/ @kcal/profile-core — getProfile, updateProfile (upsert parcial + coerência), setOnboardingState, logWeight/listWeights/latestWeight
   voice-core/ @kcal/voice-core — processVoice/processText/discardVoiceLog; VoiceReview com precisaPeso e macros por item (nutrition-core); áudio nunca em disco
   entries-core/ @kcal/entries-core — createEntry (com voiceLogId marca o voice_log como confirmado)/updateEntry/deleteEntry com snapshot, getDaySummary; PATCH só de refeição/data NÃO recalcula o snapshot
-  mobile/    @kcal/mobile    — Expo SDK 58 + Expo Router (src/app/): login, cadastro, index (gravador + painel do dia), revisao, meta, lancamento; src/api (client com token em expo-secure-store), src/auth, src/voice, src/day, src/ui; metro.config.js resolve @kcal/* pela condição "source"; jest-expo + RNTL
+  mobile/    @kcal/mobile    — Expo SDK 58 + Expo Router (src/app/): login, cadastro, index (gravador + painel do dia), revisao, meta, lancamento, onboarding/*, perfil, sugestao; src/api (client com token em expo-secure-store), src/auth, src/profile (ProfileProvider), src/onboarding, src/voice, src/day, src/ui; metro.config.js resolve @kcal/* pela condição "source"; jest-expo + RNTL
 ```
 
 Package novo: copie `shared` (ou `rest-api`) — `package.json` com `build`/`test`,
