@@ -10,7 +10,7 @@ import {
 } from "@kcal/profile-core";
 import {
   type ErrorResponse,
-  type ErroPerfil,
+  type ProfileCoherenceResponse,
   ListWeightsQuerySchema,
   LogWeightSchema,
   OnboardingActionSchema,
@@ -41,7 +41,7 @@ export function profileRoutes({ db, jwtSecret }: AppDeps): Hono<AuthedEnv> {
       return c.json<ProfileDto>(updateProfile(db, c.get("userId"), body.data));
     } catch (err) {
       if (err instanceof ProfileValidationError) {
-        return c.json<ErrorResponse & { erros: ErroPerfil[] }>(
+        return c.json<ProfileCoherenceResponse>(
           { erro: err.erros[0]?.mensagem ?? "Perfil inválido", erros: err.erros },
           400,
         );

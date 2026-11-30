@@ -20,13 +20,25 @@ export class ApiError extends Error {
   readonly status: number;
   readonly erro: string;
 
-  constructor(status: number, erro: string) {
+  constructor(status: number, erro: string, corpo?: unknown) {
     super(erro);
     this.name = "ApiError";
     this.status = status;
     this.erro = erro;
+    if (corpo !== undefined) corposDeErro.set(this, corpo);
+  }
+
+  /**
+   * Corpo JSON da resposta de erro, sem validar (o cliente de cada rota lê o que precisa, ex.
+   * `erros` ou `faltando`, com o schema do `@kcal/shared`). Fica fora das propriedades do erro:
+   * não entra em `toEqual` nem em `JSON.stringify`.
+   */
+  get corpo(): unknown {
+    return corposDeErro.get(this);
   }
 }
+
+const corposDeErro = new WeakMap<ApiError, unknown>();
 
 /** Mensagem para mostrar na tela a partir de qualquer erro. */
 export function errorMessage(err: unknown): string {
@@ -101,6 +113,7 @@ export async function apiRequest<T = void>(
     throw new ApiError(
       res.status,
       parsed.success ? parsed.data.erro : `Erro no servidor (${res.status}). Tente de novo.`,
+      data,
     );
   }
 

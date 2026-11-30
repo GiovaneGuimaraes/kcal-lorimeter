@@ -98,7 +98,15 @@ export const UpdateProfileSchema = z
   .refine((o) => Object.values(o).some((v) => v !== undefined), { error: "Nada para atualizar" });
 export type UpdateProfileBody = z.infer<typeof UpdateProfileSchema>;
 
-export type ErroPerfil = { campo: string; mensagem: string };
+export const ErroPerfilSchema = z.object({ campo: z.string(), mensagem: z.string() });
+export type ErroPerfil = z.infer<typeof ErroPerfilSchema>;
+
+/** 400 de coerência do `PATCH /profile` (`erro` = a primeira mensagem; nenhuma traz valores). */
+export const ProfileCoherenceResponseSchema = z.object({
+  erro: z.string(),
+  erros: z.array(ErroPerfilSchema).min(1),
+});
+export type ProfileCoherenceResponse = z.infer<typeof ProfileCoherenceResponseSchema>;
 
 /**
  * Coerência entre campos do perfil já mesclado (depende de dado salvo, por isso não é refine do
@@ -160,14 +168,26 @@ export const OnboardingIncompleteResponseSchema = z.object({
 });
 export type OnboardingIncompleteResponse = z.infer<typeof OnboardingIncompleteResponseSchema>;
 
+/**
+ * Data de pesagem: não pode passar de amanhã (UTC). O dia de folga cobre quem está à frente do UTC;
+ * sem o limite, uma pesagem em 2099 viraria o "peso atual" para sempre.
+ */
+export const DataPesagemSchema = IsoDateSchema.refine(
+  (s) => !dataValida(s) || s <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  { error: "A data da pesagem não pode estar no futuro" },
+);
+
 /** Body de `POST /profile/weights`. */
 export const LogWeightSchema = z
-  .object({ pesoKg: PesoKgSchema, data: IsoDateSchema.optional() })
+  .object({ pesoKg: PesoKgSchema, data: DataPesagemSchema.optional() })
   .strict();
 export type LogWeightBody = z.infer<typeof LogWeightSchema>;
 
 export const WeightDtoSchema = z.object({ data: z.string(), pesoKg: z.number() });
 export type WeightDto = z.infer<typeof WeightDtoSchema>;
+
+/** Resposta de `GET /profile/weights` (array, por data crescente). */
+export const ListWeightsResponseSchema = z.array(WeightDtoSchema);
 
 const DIA_MS = 86_400_000;
 

@@ -134,6 +134,10 @@ describe("/profile", () => {
 
     expect((await req(ana, "POST", "/profile/weights", { pesoKg: 5 })).status).toBe(400);
     expect((await req(ana, "POST", "/profile/weights", { pesoKg: 70, x: 1 })).status).toBe(400);
+    // Data futura (além da folga de 1 dia de fuso) não vira "peso atual".
+    const futura = await req(ana, "POST", "/profile/weights", { pesoKg: 70, data: "2099-01-01" });
+    expect(futura.status).toBe(400);
+    expect(await futura.json()).toEqual({ erro: "A data da pesagem não pode estar no futuro" });
   });
 
   it("GET weights: intervalo inválido ou ausente → 400", async () => {

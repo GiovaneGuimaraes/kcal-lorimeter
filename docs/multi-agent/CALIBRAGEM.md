@@ -36,6 +36,9 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 | T-030 goals-core sugestão | média | Sonnet 5.5 | 2 | 0 — 4 testes extras pedidos (idade > 100, schema estrito, origem default, ritmo) |
 | T-031 rotas /profile | média | Sonnet 5.5 | 1 | 0 — 3 sugestões (schema do 400 de coerência no shared, data local no app) |
 | T-032 rota sugestão | média | Sonnet 5.5 | 2 | 1 — data de nascimento fixa no teste (envelhece em 2028) e 29/02 |
+| T-033 gate do onboarding | média→alta | Opus 5.5 | 2 | 0 — setProfile de sessão antiga travava o gate (corrigido antes do merge) |
+| T-034 a T-036 telas | média (3 juntas) | Opus 5.5 | 3 | 1 — origem "sugerida" por igualdade de números, não por "não editou"; teste de data local sem relógio fixo |
+| T-037 perfil | média | Sonnet 5.5 | 2 | 1 — erro de coerência em campo oculto descartado em silêncio |
 
 ## Onde as reprovações caem
 
@@ -52,6 +55,10 @@ aqui o que **muda uma decisão futura** de roteamento; o resto vai no corpo da P
 
 > **Onda 1b (2026-11-29).** As duas reprovações caíram em **estado entre funções** (pesagem × PATCH
 > do perfil) e **teste dependente do relógio**, não em cálculo. Sonnet segurou bem as rotas.
+
+> **Onda 2 (2026-11-30).** As três reprovações caíram em **estado entre telas/campos** (erro em campo
+> oculto, origem da meta, gate com sessão trocada). Os prints acharam o que a suíte não acha: rótulo
+> truncado em `SegmentedRow` de 4 opções longas e título cortado na `TopBar`.
 
 ## Versões dos prompts
 

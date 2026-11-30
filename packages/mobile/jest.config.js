@@ -2,6 +2,7 @@
 module.exports = {
   preset: "jest-expo",
   roots: ["<rootDir>/test"],
+  globalSetup: "<rootDir>/jest.global-setup.js",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
   // Render de tela com o cache do transform frio passa de 5 s em máquina carregada (flake visto em
   // 4 merges seguidos); 20 s dá folga sem esconder teste travado.
