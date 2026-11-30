@@ -63,7 +63,7 @@ query (peso, altura e nascimento são dado de saúde).
 | `GET /profile` | — | `200 ProfileDto` sempre; campos `null` se ainda não há perfil; inclui `pesoAtualKg` (última pesagem) e timestamps do onboarding |
 | `PATCH /profile` | `UpdateProfileSchema` (parcial, strict) | `200 ProfileDto`; `400 { erro }` (campo desconhecido, faixa, enum); `400 { erro, erros: [{campo, mensagem}] }` (incoerência, sem valores) |
 | `POST /profile/onboarding` | `{ acao: "concluir" \| "pular" }` | `200 ProfileDto`; `409 { erro, faltando: [...] }` se `concluir` com dados faltando |
-| `POST /profile/weights` | `{ pesoKg, data? }` (default: hoje, UTC; o app manda a data local) | `200 { data, pesoKg }` (uma pesagem por dia: repetir sobrescreve) |
+| `POST /profile/weights` | `{ pesoKg, data? }` (default: hoje, UTC; o app manda a data local) | `200 { data, pesoKg }` (uma pesagem por dia: repetir sobrescreve); `400` se `data` passa de amanhã (UTC) |
 | `GET /profile/weights?de=&ate=` | datas `yyyy-mm-dd`, máx. 366 dias | `200 [{ data, pesoKg }]` por data crescente; `400` se intervalo inválido |
 
 ### Meta diária (`/goals`)

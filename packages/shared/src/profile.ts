@@ -160,9 +160,18 @@ export const OnboardingIncompleteResponseSchema = z.object({
 });
 export type OnboardingIncompleteResponse = z.infer<typeof OnboardingIncompleteResponseSchema>;
 
+/**
+ * Data de pesagem: não pode passar de amanhã (UTC). O dia de folga cobre quem está à frente do UTC;
+ * sem o limite, uma pesagem em 2099 viraria o "peso atual" para sempre.
+ */
+export const DataPesagemSchema = IsoDateSchema.refine(
+  (s) => !dataValida(s) || s <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+  { error: "A data da pesagem não pode estar no futuro" },
+);
+
 /** Body de `POST /profile/weights`. */
 export const LogWeightSchema = z
-  .object({ pesoKg: PesoKgSchema, data: IsoDateSchema.optional() })
+  .object({ pesoKg: PesoKgSchema, data: DataPesagemSchema.optional() })
   .strict();
 export type LogWeightBody = z.infer<typeof LogWeightSchema>;
 

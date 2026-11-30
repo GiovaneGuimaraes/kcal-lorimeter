@@ -235,6 +235,14 @@ describe("pesagens", () => {
     expect(ok(LogWeightSchema, { pesoKg: 70.5 })).toBe(true);
     expect(ok(LogWeightSchema, { pesoKg: 70, data: "2026-01-02" })).toBe(true);
     expect(ok(LogWeightSchema, { pesoKg: 29.9 })).toBe(false);
+  });
+
+  it("LogWeightSchema recusa data futura além de amanhã (UTC)", () => {
+    const emDias = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: emDias(0) })).toBe(true);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: emDias(1) })).toBe(true);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: emDias(2) })).toBe(false);
+    expect(ok(LogWeightSchema, { pesoKg: 70, data: "2099-01-01" })).toBe(false);
     expect(ok(LogWeightSchema, { pesoKg: 300.1 })).toBe(false);
     expect(ok(LogWeightSchema, { pesoKg: 70, data: "2026-02-30" })).toBe(false);
     expect(ok(LogWeightSchema, { pesoKg: 70, x: 1 })).toBe(false);
