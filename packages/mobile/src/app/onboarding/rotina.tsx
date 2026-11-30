@@ -46,14 +46,15 @@ function RotinaForm({ profile }: { profile: ProfileDto }) {
       titulo="Sua rotina."
       ocupado={enviando}
       anterior={passoAnterior("rotina", profile.objetivo)}
-      rodape={
+      rodape={(pulando) => (
         <Button
           title="Continuar"
           disabledReason={atividade ? undefined : "Escolha a sua rotina"}
           busy={enviando}
+          disabled={pulando}
           onPress={continuar}
         />
-      }
+      )}
     >
       <OptionList
         label="Nível de atividade"

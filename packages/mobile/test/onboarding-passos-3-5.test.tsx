@@ -224,14 +224,16 @@ describe("Passo 05 — ONDE QUER CHEGAR?", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("PULAR vai para a meta sem gravar nada", async () => {
+  it("PULAR ESTE PASSO vai para a meta sem gravar nada (não pula o onboarding)", async () => {
     const fetchMock = apiComPatch(completo);
     await renderPasso(<AlvoScreen />, "Onde quer chegar?");
 
-    await userEvent.setup().press(screen.getByRole("button", { name: "Pular" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Pular este passo" }));
 
     expect(router.push).toHaveBeenCalledWith("/onboarding/meta");
     expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Pular" })).toBeNull();
   });
 
   it("voltar preserva alvo e ritmo salvos", async () => {
@@ -275,6 +277,42 @@ describe("PULAR POR AGORA nos passos 2–5", () => {
       expect(corpos(fetchMock, "POST", "/profile/onboarding")).toEqual([{ acao: "pular" }]);
       expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
       expect(corpos(fetchMock, "POST", "/profile/weights")).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ["02", <CorpoScreen key="corpo" />, "Seu corpo.", ["Continuar"]],
+    ["03", <VoceScreen key="voce" />, "Sobre você.", ["Continuar"]],
+    ["04", <RotinaScreen key="rotina" />, "Sua rotina.", ["Continuar"]],
+    ["05", <AlvoScreen key="alvo" />, "Onde quer chegar?", ["Continuar", "Pular este passo"]],
+  ])(
+    "passo %s: enquanto o pular está em andamento, o rodapé e o ← ficam desabilitados",
+    async (_n, tela, titulo, botoes) => {
+      let responder: (r: Response) => void = () => {};
+      // Passos com os campos já preenchidos: o CONTINUAR começa habilitado.
+      const preenchido: ProfileDto = {
+        ...BASE,
+        nascimento: "1990-05-20",
+        sexoCalculo: "nao_informado",
+        atividade: "leve",
+      };
+      apiOnboarding(preenchido, ({ method, path }) =>
+        method === "POST" && path === "/profile/onboarding"
+          ? new Promise<Response>((resolve) => (responder = resolve))
+          : undefined,
+      );
+      await renderPasso(tela, titulo);
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeEnabled();
+
+      await userEvent.setup().press(screen.getByRole("button", { name: "Pular por agora" }));
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled());
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Pular por agora" })).toBeDisabled();
+
+      responder(jsonResponse(500, { erro: "Falhou ao pular" }));
+      expect(await screen.findByText("Falhou ao pular")).toBeOnTheScreen();
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeEnabled();
     },
   );
 

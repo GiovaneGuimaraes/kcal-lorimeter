@@ -73,9 +73,15 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
       titulo="Seu corpo."
       ocupado={enviando}
       anterior={passoAnterior("corpo", profile.objetivo)}
-      rodape={
-        <Button title="Continuar" disabledReason={motivo} busy={enviando} onPress={continuar} />
-      }
+      rodape={(pulando) => (
+        <Button
+          title="Continuar"
+          disabledReason={motivo}
+          busy={enviando}
+          disabled={pulando}
+          onPress={continuar}
+        />
+      )}
     >
       <Field
         label="Peso (kg)"

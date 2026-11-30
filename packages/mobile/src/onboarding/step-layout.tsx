@@ -38,12 +38,27 @@ type StepLayoutProps = {
   pular?: boolean;
 };
 
+type StepLayoutComPularProps = Omit<StepLayoutProps, "rodape"> & {
+  /**
+   * Rodapé fixo; em forma de função recebe `pulando` (o "PULAR POR AGORA" está em andamento) para
+   * desabilitar os botões do passo enquanto isso.
+   */
+  rodape?: ReactNode | ((pulando: boolean) => ReactNode);
+};
+
 /**
  * Esqueleto de um passo do onboarding (docs/ONBOARDING.md § 4): `TopBar` com "←" e "PASSO 0N / 06",
  * título display gigante, conteúdo rolável e rodapé fixo com borda superior 3. Com `pular`, o
  * rodapé ganha o link discreto "PULAR POR AGORA" (mesmo efeito do botão do passo 1).
  */
-export function StepLayout({ passo, anterior, pular, ocupado, rodape, ...resto }: StepLayoutProps) {
+export function StepLayout({
+  passo,
+  anterior,
+  pular,
+  ocupado,
+  rodape: rodapeProp,
+  ...resto
+}: StepLayoutComPularProps) {
   const { setProfile } = useProfile();
   const [pulando, setPulando] = useState(false);
   const [erroPular, setErroPular] = useState<string | null>(null);
@@ -61,6 +76,7 @@ export function StepLayout({ passo, anterior, pular, ocupado, rodape, ...resto }
   }
 
   const bloqueado = !!ocupado || pulando;
+  const rodape = typeof rodapeProp === "function" ? rodapeProp(pulando) : rodapeProp;
   return (
     <TelaCartaz
       barra={rotuloPasso(passo)}
