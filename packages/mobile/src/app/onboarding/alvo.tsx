@@ -85,20 +85,21 @@ function AlvoForm({ profile, objetivo }: { profile: ProfileDto; objetivo: Objeti
   return (
     <StepLayout
       passo="alvo"
+      pular
       titulo="Onde quer chegar?"
       ocupado={enviando}
       anterior={passoAnterior("alvo", objetivo)}
-      rodape={
+      rodape={(pulando) => (
         <>
-          <Button title="Continuar" busy={enviando} onPress={continuar} />
+          <Button title="Continuar" busy={enviando} disabled={pulando} onPress={continuar} />
           <Button
-            title="Pular"
+            title="Pular este passo"
             variant="secondary"
-            disabled={enviando}
+            disabled={enviando || pulando}
             onPress={() => irPara("meta")}
           />
         </>
-      }
+      )}
     >
       <Nota texto={TEXTO_ALVO} />
       <Field

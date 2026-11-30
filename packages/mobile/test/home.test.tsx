@@ -2,9 +2,11 @@ import { render, screen, userEvent, waitFor } from "@testing-library/react-nativ
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { router } from "expo-router";
 import { deleteItemAsync } from "expo-secure-store";
+import type { ReactNode } from "react";
 import { Alert } from "react-native";
 import HomeScreen from "../src/app/index";
 import { todayLocal } from "../src/day/dates";
+import { ProfileProvider } from "../src/profile/profile-store";
 import { MIC_DENIED_MESSAGE } from "../src/voice/use-voice-recorder";
 import { callsTo, dayFetch } from "./day-fixtures";
 import { AppProviders, AUTH, jsonResponse, mockFetch, REVIEW } from "./helpers";
@@ -49,8 +51,17 @@ function voiceFetch(resposta: Response): jest.Mock {
   return dayFetch(mockFetch(), { outras: () => resposta });
 }
 
+/** A tela inicial agora lê o perfil (card de peso): sessão + perfil + revisão. */
+function HomeProviders({ children }: { children: ReactNode }) {
+  return (
+    <AppProviders>
+      <ProfileProvider>{children}</ProfileProvider>
+    </AppProviders>
+  );
+}
+
 async function renderHome() {
-  await render(<HomeScreen />, { wrapper: AppProviders });
+  await render(<HomeScreen />, { wrapper: HomeProviders });
   // A sessão carrega do SecureStore no boot.
   expect(
     await screen.findByRole("button", { name: `Conta de ${AUTH.user.nome}` }),

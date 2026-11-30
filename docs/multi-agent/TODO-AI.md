@@ -11,7 +11,7 @@
 
 ## Fila — Onboarding (desenho: [`docs/ONBOARDING.md`](../ONBOARDING.md), "§" = seção dele)
 
-Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a (#4), T-029 a T-032 na PR 1b (#5). PR 2 inclui também T-037b (`/sugestao`: RECALCULAR SUGESTÃO fora do gate). PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
+Decisões H-015 a H-021 respondidas. T-026 a T-028 na PR 1a (#4), T-029 a T-032 na PR 1b (#5). T-033 a T-037b na PR 2 (#6). PR 3 = T-038 + gate decidido só no boot/login + passo 2 sem regravar peso + "PULAR POR AGORA" nos passos 2–5. PRs: (1b) T-029 a T-032 · (2) T-033 a T-037 · (3) T-038.
 Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM; dado inventado em teste.
 
 **Contratos da 1b que o app (T-033+) precisa respeitar** (vêm das revisões):
@@ -22,48 +22,8 @@ Regras de todas: dado de saúde nunca em log; `userId` só do token; nenhum LLM;
   `data` local (`todayLocal()`); o default da API é UTC.
 - O tipo do 400 de coerência está declarado só na rota; se o app precisar, mova para `@kcal/shared`.
 
-### T-033 — App: cliente de perfil e gate do onboarding
-- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-031
-- **Objetivo**: `api/profile.ts`, `ProfileProvider`, `proximoPasso()` puro, `_layout` com os dois `Stack.Protected` (§ 4).
-- **Propósito**: quem não concluiu nem pulou cai no passo certo; quem concluiu nunca vê.
-- **Fora de escopo**: conteúdo das telas.
-- **Critério de aceite**: gate pendente/concluído/pulado/erro de rede; `proximoPasso` por campo; sessão salva antiga válida.
-- **Verificação**: 1.
-
-### T-034 — App: `OptionList` e passos 1–2 (objetivo, corpo)
-- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-033
-- **Objetivo**: § 4 passos 1–2, PATCH a cada passo, "PULAR POR AGORA", consentimento (H-021).
-- **Propósito**: começar o onboarding no visual Cartaz salvando no servidor.
-- **Fora de escopo**: passos 3–6.
-- **Critério de aceite**: RNTL: PATCH com enum; vírgula decimal; erro de faixa; voltar preserva; pular.
-- **Verificação**: 1.
-
-### T-035 — App: passos 3–5 (nascimento/sexo, rotina, alvo/ritmo)
-- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-034
-- **Objetivo**: § 4 passos 3–5; data em 3 campos.
-- **Propósito**: completar os dados do cálculo com pouca digitação.
-- **Fora de escopo**: passo 6, perfil.
-- **Critério de aceite**: 31/02 recusado; "Prefiro não dizer" → `nao_informado`; manter/acompanhar pula o 5; alvo incoerente → mensagem neutra.
-- **Verificação**: 1.
-
-### T-036 — App: passo 6 "SUA META" e conclusão
-- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-032, T-035
-- **Objetivo**: § 4 passo 6: sugestão, "COMO CALCULAMOS", aviso, ajustar, "MANTER MINHA META", menor → manual; PUT + concluir.
-- **Propósito**: sair do onboarding com uma meta confirmada pela pessoa.
-- **Fora de escopo**: card de peso.
-- **Critério de aceite**: sem editar → `sugerida`; editado → `manual`; manter não chama PUT; repetir não duplica.
-- **Verificação**: 1 e 4 (onboarding no Expo Go).
-
-### T-037 — App: tela `/perfil`
-- **Status**: EM_REVISAO (PR 2) · **Complexidade**: média · **Depende de**: T-033
-- **Objetivo**: § 4 "Editar depois"; iniciais abrem `/perfil`.
-- **Propósito**: editar depois sem refazer o onboarding.
-- **Fora de escopo**: gráfico, apagar conta.
-- **Critério de aceite**: editar atividade não muda a meta; pesar → POST com `todayLocal()`; sair zera a revisão.
-- **Verificação**: 1.
-
 ### T-038 — App: card de peso e objetivo no painel
-- **Status**: PENDENTE · **Complexidade**: baixa · **Depende de**: T-033
+- **Status**: EM_REVISAO (PR 3) · **Complexidade**: baixa · **Depende de**: T-033
 - **Objetivo**: § 3 v1 itens 3–4, só no dia de hoje; sem pesagem → "REGISTRAR PESO".
 - **Propósito**: ligar o consumo ao objetivo sem mudar herói nem tom.
 - **Fora de escopo**: gráfico, média, previsão, cor de alerta.

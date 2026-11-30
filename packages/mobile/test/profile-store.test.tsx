@@ -117,6 +117,48 @@ describe("ProfileProvider", () => {
     expect(result.current.profile.status).toBe("ready");
   });
 
+  it("GET falhou no boot: refresh com perfil pendente não vira pendente (sem ejetar no meio do uso)", async () => {
+    getItem.mockResolvedValue(JSON.stringify(AUTH));
+    const fetchMock = mockFetch().mockRejectedValue(new TypeError("Network request failed"));
+    const { result } = await renderHook(useBoth, { wrapper: Providers });
+    await waitFor(() => expect(result.current.profile.status).toBe("ready"));
+    expect(result.current.profile.pendente).toBe(false);
+
+    fetchMock.mockResolvedValue(jsonResponse(200, PERFIL_VAZIO));
+    await act(() => result.current.profile.refresh());
+
+    expect(result.current.profile.profile).toEqual(PERFIL_VAZIO);
+    expect(result.current.profile.pendente).toBe(false);
+  });
+
+  it("onboarding resolvido: setProfile com perfil pendente não reabre o gate", async () => {
+    getItem.mockResolvedValue(JSON.stringify(AUTH));
+    mockFetch().mockResolvedValue(jsonResponse(200, PERFIL_PULADO));
+    const { result } = await renderHook(useBoth, { wrapper: Providers });
+    await waitFor(() => expect(result.current.profile.profile).toEqual(PERFIL_PULADO));
+
+    await act(async () => result.current.profile.setProfile(PERFIL_COMPLETO));
+
+    expect(result.current.profile.profile).toEqual(PERFIL_COMPLETO);
+    expect(result.current.profile.pendente).toBe(false);
+  });
+
+  it("pendente continua pendente em refresh/setProfile até pular ou concluir", async () => {
+    getItem.mockResolvedValue(JSON.stringify(AUTH));
+    const fetchMock = mockFetch().mockResolvedValue(jsonResponse(200, PERFIL_VAZIO));
+    const { result } = await renderHook(useBoth, { wrapper: Providers });
+    await waitFor(() => expect(result.current.profile.pendente).toBe(true));
+
+    fetchMock.mockResolvedValue(jsonResponse(200, PERFIL_COMPLETO));
+    await act(() => result.current.profile.refresh());
+    expect(result.current.profile.pendente).toBe(true);
+    await act(async () => result.current.profile.setProfile(PERFIL_COMPLETO));
+    expect(result.current.profile.pendente).toBe(true);
+
+    await act(async () => result.current.profile.setProfile(PERFIL_CONCLUIDO));
+    expect(result.current.profile.pendente).toBe(false);
+  });
+
   it("logout limpa o perfil; login de novo busca outra vez", async () => {
     getItem.mockResolvedValue(JSON.stringify(AUTH));
     const fetchMock = mockFetch().mockResolvedValue(jsonResponse(200, PERFIL_CONCLUIDO));

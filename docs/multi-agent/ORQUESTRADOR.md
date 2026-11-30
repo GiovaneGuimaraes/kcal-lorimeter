@@ -15,9 +15,9 @@ com a base de alimentos, pede confirmação e soma os macros do dia. Detalhe em
 
 - MVP + visual D na `main` (PRs #2 e #3). Merge em modo auto (H-006), mas nesta entrega o merge é
   feito por um orquestrador externo depois de um revisor independente.
-- **Onboarding** (H-015 a H-021 aprovadas, desenho em `docs/ONBOARDING.md`): PRs 1a (#4) e 1b (#5)
-  mergeadas. **PR 2** (T-033 gate, T-034 a T-036 telas, T-037 perfil, T-037b `/sugestao`) aberta.
-  Depois: 3 (T-038, card de peso), a partir da `main` com a 2 mergeada.
+- **Onboarding** (H-015 a H-021 aprovadas, desenho em `docs/ONBOARDING.md`): PRs 1a (#4), 1b (#5) e
+  2 (#6) mergeadas. **PR 3** (T-038 card de peso + ajustes do gate e do onboarding pedidos na revisão
+  da #6) aberta. Com ela, a fila do onboarding fecha; o que sobrou está no `BACKLOG`.
 - **Prints**: Expo web local + Playwright (Edge) com patches locais não commitados (CORS na API,
   SecureStore → localStorage), porque web não está no escopo (H-014). Saída em
   `Desktop/kcal-lorimeter-docs/prints/`.

@@ -2,11 +2,12 @@ import type { ProfileDto } from "@kcal/shared";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import AlvoScreen from "../src/app/onboarding/alvo";
+import CorpoScreen from "../src/app/onboarding/corpo";
 import RotinaScreen from "../src/app/onboarding/rotina";
 import VoceScreen from "../src/app/onboarding/voce";
 import { TEXTO_SEXO } from "../src/onboarding/passos";
 import { jsonResponse } from "./helpers";
-import { apiOnboarding, corpos, renderPasso } from "./onboarding-helpers";
+import { apiOnboarding, corpos, lerSonda, renderPasso } from "./onboarding-helpers";
 import { PERFIL_VAZIO } from "./profile-fixtures";
 
 jest.mock("expo-secure-store", () => ({
@@ -223,14 +224,16 @@ describe("Passo 05 — ONDE QUER CHEGAR?", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("PULAR vai para a meta sem gravar nada", async () => {
+  it("PULAR ESTE PASSO vai para a meta sem gravar nada (não pula o onboarding)", async () => {
     const fetchMock = apiComPatch(completo);
     await renderPasso(<AlvoScreen />, "Onde quer chegar?");
 
-    await userEvent.setup().press(screen.getByRole("button", { name: "Pular" }));
+    await userEvent.setup().press(screen.getByRole("button", { name: "Pular este passo" }));
 
     expect(router.push).toHaveBeenCalledWith("/onboarding/meta");
     expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+    expect(corpos(fetchMock, "POST", "/profile/onboarding")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Pular" })).toBeNull();
   });
 
   it("voltar preserva alvo e ritmo salvos", async () => {
@@ -246,5 +249,85 @@ describe("Passo 05 — ONDE QUER CHEGAR?", () => {
     await renderPasso(<AlvoScreen />, "Passo 05 / 06");
 
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/onboarding/meta"));
+  });
+});
+
+describe("PULAR POR AGORA nos passos 2–5", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ["02", <CorpoScreen key="corpo" />, "Seu corpo."],
+    ["03", <VoceScreen key="voce" />, "Sobre você."],
+    ["04", <RotinaScreen key="rotina" />, "Sua rotina."],
+    ["05", <AlvoScreen key="alvo" />, "Onde quer chegar?"],
+  ])(
+    "passo %s: POST /profile/onboarding {pular} e o perfil deixa de estar pendente",
+    async (_n, tela, titulo) => {
+      const fetchMock = apiOnboarding(BASE, ({ method, path }) =>
+        method === "POST" && path === "/profile/onboarding"
+          ? jsonResponse(200, { ...BASE, onboardingPuladoEm: "2026-11-01T12:00:00.000Z" })
+          : undefined,
+      );
+      await renderPasso(tela, titulo);
+      expect(lerSonda().pendente).toBe(true);
+
+      await userEvent.setup().press(screen.getByRole("button", { name: "Pular por agora" }));
+
+      await waitFor(() => expect(lerSonda().pendente).toBe(false));
+      expect(corpos(fetchMock, "POST", "/profile/onboarding")).toEqual([{ acao: "pular" }]);
+      expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+      expect(corpos(fetchMock, "POST", "/profile/weights")).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ["02", <CorpoScreen key="corpo" />, "Seu corpo.", ["Continuar"]],
+    ["03", <VoceScreen key="voce" />, "Sobre você.", ["Continuar"]],
+    ["04", <RotinaScreen key="rotina" />, "Sua rotina.", ["Continuar"]],
+    ["05", <AlvoScreen key="alvo" />, "Onde quer chegar?", ["Continuar", "Pular este passo"]],
+  ])(
+    "passo %s: enquanto o pular está em andamento, o rodapé e o ← ficam desabilitados",
+    async (_n, tela, titulo, botoes) => {
+      let responder: (r: Response) => void = () => {};
+      // Passos com os campos já preenchidos: o CONTINUAR começa habilitado.
+      const preenchido: ProfileDto = {
+        ...BASE,
+        nascimento: "1990-05-20",
+        sexoCalculo: "nao_informado",
+        atividade: "leve",
+      };
+      apiOnboarding(preenchido, ({ method, path }) =>
+        method === "POST" && path === "/profile/onboarding"
+          ? new Promise<Response>((resolve) => (responder = resolve))
+          : undefined,
+      );
+      await renderPasso(tela, titulo);
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeEnabled();
+
+      await userEvent.setup().press(screen.getByRole("button", { name: "Pular por agora" }));
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled());
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Pular por agora" })).toBeDisabled();
+
+      responder(jsonResponse(500, { erro: "Falhou ao pular" }));
+      expect(await screen.findByText("Falhou ao pular")).toBeOnTheScreen();
+      for (const nome of botoes) expect(screen.getByRole("button", { name: nome })).toBeEnabled();
+    },
+  );
+
+  it("erro ao pular aparece no rodapé e o passo continua", async () => {
+    apiOnboarding(BASE, ({ method, path }) =>
+      method === "POST" && path === "/profile/onboarding"
+        ? jsonResponse(500, { erro: "Falhou ao pular" })
+        : undefined,
+    );
+    await renderPasso(<RotinaScreen />, "Sua rotina.");
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Pular por agora" }));
+
+    expect(await screen.findByText("Falhou ao pular")).toBeOnTheScreen();
+    expect(lerSonda().pendente).toBe(true);
+    expect(screen.getByRole("button", { name: "Pular por agora" })).toBeEnabled();
   });
 });

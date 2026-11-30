@@ -12,7 +12,7 @@ import { parseNumber } from "../../ui/format";
 /**
  * Passo 02 — "SEU CORPO.": peso (decimal, aceita vírgula) e altura (cm, inteiro). A altura vai no
  * `PATCH /profile` (só se mudou); o peso vira a pesagem de hoje (`POST /profile/weights` com a data
- * local) — o peso atual não fica no perfil.
+ * local, só se não há peso ou se ele mudou) — o peso atual não fica no perfil.
  */
 export default function CorpoScreen() {
   const { profile } = useProfile();
@@ -43,8 +43,16 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
     setEnviando(true);
     try {
       const atualizado = await updateProfile({ alturaCm: alturaOk.data }, profile);
-      const pesagem = await logWeight({ pesoKg: pesoOk.data, data: todayLocal() });
-      setProfile({ ...atualizado, pesoAtualKg: pesagem.pesoKg });
+      // Voltar e CONTINUAR sem mexer no peso não regrava a pesagem de hoje. Compara com o valor
+      // exibido no campo (1 casa): 81,25 salvo aparece como "81,3" e não conta como mudança.
+      const pesoExibido =
+        profile.pesoAtualKg == null ? null : parseNumber(pesoParaTexto(profile.pesoAtualKg));
+      if (pesoOk.data !== pesoExibido) {
+        const pesagem = await logWeight({ pesoKg: pesoOk.data, data: todayLocal() });
+        setProfile({ ...atualizado, pesoAtualKg: pesagem.pesoKg });
+      } else {
+        setProfile(atualizado);
+      }
       setEnviando(false);
       irPara("voce");
     } catch (err) {
@@ -61,12 +69,19 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
   return (
     <StepLayout
       passo="corpo"
+      pular
       titulo="Seu corpo."
       ocupado={enviando}
       anterior={passoAnterior("corpo", profile.objetivo)}
-      rodape={
-        <Button title="Continuar" disabledReason={motivo} busy={enviando} onPress={continuar} />
-      }
+      rodape={(pulando) => (
+        <Button
+          title="Continuar"
+          disabledReason={motivo}
+          busy={enviando}
+          disabled={pulando}
+          onPress={continuar}
+        />
+      )}
     >
       <Field
         label="Peso (kg)"
