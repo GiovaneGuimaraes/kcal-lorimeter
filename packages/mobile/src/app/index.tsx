@@ -4,7 +4,6 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -39,7 +38,7 @@ const c = theme.color;
  * "TOQUE E FALE" (tocar para começar, tocar de novo para parar e enviar) com o lápis para digitar.
  */
 export default function HomeScreen() {
-  const { user, signOut } = useSession();
+  const { user } = useSession();
   const { setReview } = useReview();
   const [texto, setTexto] = useState("");
   const [erroTexto, setErroTexto] = useState<string | undefined>();
@@ -82,14 +81,6 @@ export default function HomeScreen() {
     }
   }
 
-  function abrirConta() {
-    // "Sair" zera a sessão; o `ReviewProvider` descarta a revisão pendente ao virar `signedOut` (F-2).
-    Alert.alert(user?.nome ?? "Conta", user?.email, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => void signOut() },
-    ]);
-  }
-
   const nome = user?.nome ?? "";
   const permissaoNegada = gravador.permission === "denied";
   const temAviso = permissaoNegada || !!gravador.error || !!erro;
@@ -104,10 +95,10 @@ export default function HomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Conta de ${nome}`}
-          accessibilityHint="Abre o menu da conta, com a opção de sair"
+          accessibilityHint="Abre o perfil, com a opção de sair"
           accessibilityState={{ disabled: ocupado }}
           disabled={ocupado}
-          onPress={abrirConta}
+          onPress={() => router.push("/perfil")}
           style={({ pressed }) => [styles.account, pressed && styles.accountPressed]}
         >
           <Text style={styles.accountText}>{initials(nome)}</Text>

@@ -1,13 +1,10 @@
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { router } from "expo-router";
 import { deleteItemAsync } from "expo-secure-store";
-import type { ReactNode } from "react";
-import { Alert, type AlertButton, Text } from "react-native";
+import { Alert } from "react-native";
 import HomeScreen from "../src/app/index";
-import { SessionProvider } from "../src/auth/session";
 import { todayLocal } from "../src/day/dates";
-import { ReviewProvider, useReview } from "../src/voice/review-store";
 import { MIC_DENIED_MESSAGE } from "../src/voice/use-voice-recorder";
 import { callsTo, dayFetch } from "./day-fixtures";
 import { AppProviders, AUTH, jsonResponse, mockFetch, REVIEW } from "./helpers";
@@ -180,38 +177,18 @@ describe("HomeScreen", () => {
     expect(callsTo(fetchMock, "POST", "/voice/text")).toHaveLength(0);
   });
 
-  it("cabeçalho mostra as iniciais; 'Sair' no menu da conta encerra a sessão e zera a revisão (F-2)", async () => {
-    dayFetch(mockFetch());
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    await render(<HomeScreen />, { wrapper: ComRevisao });
-    const conta = await screen.findByRole("button", { name: `Conta de ${AUTH.user.nome}` });
-    expect(screen.getByText("PT")).toBeOnTheScreen();
-    expect(screen.getByText("com revisão")).toBeOnTheScreen();
-
-    await userEvent.setup().press(conta);
-    expect(alert).toHaveBeenCalledTimes(1);
-    const botoes = (alert.mock.calls[0]?.[2] ?? []) as AlertButton[];
-    expect(botoes.map((b) => b.text)).toEqual(["Cancelar", "Sair"]);
-
-    await act(async () => {
-      botoes.find((b) => b.text === "Sair")?.onPress?.();
-    });
-
-    expect(deleteItemAsync).toHaveBeenCalled();
-    expect(await screen.findByText("sem revisão")).toBeOnTheScreen();
-    alert.mockRestore();
-  });
-
-  it("'Cancelar' no menu da conta não sai", async () => {
+  it("cabeçalho mostra as iniciais; tocar nelas abre /perfil (sem menu)", async () => {
     dayFetch(mockFetch());
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     await renderHome();
+    expect(screen.getByText("PT")).toBeOnTheScreen();
 
     await userEvent
       .setup()
       .press(screen.getByRole("button", { name: `Conta de ${AUTH.user.nome}` }));
-    const botoes = (alert.mock.calls[0]?.[2] ?? []) as AlertButton[];
-    expect(botoes.find((b) => b.text === "Cancelar")?.onPress).toBeUndefined();
+
+    expect(router.push).toHaveBeenCalledWith("/perfil");
+    expect(alert).not.toHaveBeenCalled();
     expect(deleteItemAsync).not.toHaveBeenCalled();
     alert.mockRestore();
   });
@@ -228,20 +205,3 @@ describe("HomeScreen", () => {
     expect(screen.getByRole("button", { name: "Digitar o que comeu" })).toBeDisabled();
   });
 });
-
-/** Revisão pendente no contexto + um leitor, para ver o `ReviewProvider` zerar ao sair. */
-function ComRevisao({ children }: { children: ReactNode }) {
-  return (
-    <SessionProvider>
-      <ReviewProvider initialReview={REVIEW}>
-        {children}
-        <EstadoRevisao />
-      </ReviewProvider>
-    </SessionProvider>
-  );
-}
-
-function EstadoRevisao() {
-  const { review } = useReview();
-  return <Text>{review ? "com revisão" : "sem revisão"}</Text>;
-}
