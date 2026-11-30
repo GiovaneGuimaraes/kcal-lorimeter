@@ -2,7 +2,8 @@ import { registerUser } from "@kcal/auth-core";
 import { createDb, type DbHandle, dailyGoals } from "@kcal/db";
 import { sugerirMeta } from "@kcal/energy-core";
 import { logWeight, updateProfile } from "@kcal/profile-core";
-import { setGoal, suggestGoalForUser } from "../src";
+import { SugestaoMetaDtoSchema } from "@kcal/shared";
+import { getGoalForDate, setGoal, suggestGoalForUser } from "../src";
 
 // Dados inventados. Nascimentos calculados relativos a HOJE (não dependem do relógio).
 const HOJE = "2026-11-12";
@@ -92,6 +93,58 @@ describe("goals-core: origem e suggestGoalForUser", () => {
       tipo: "indisponivel",
       motivo: "idade",
     });
+  });
+
+  it("idade > 100 → indisponível", () => {
+    updateProfile(handle.db, ana, {
+      objetivo: "manter",
+      alturaCm: 160,
+      nascimento: nasc(101),
+      sexoCalculo: "feminino",
+      atividade: "sedentario",
+    });
+    logWeight(handle.db, ana, { pesoKg: 60, data: "2026-11-01" });
+    expect(suggestGoalForUser(handle.db, ana, HOJE)).toEqual({
+      tipo: "indisponivel",
+      motivo: "idade",
+    });
+  });
+
+  it("a sugestão cumpre SugestaoMetaDtoSchema.strict()", () => {
+    updateProfile(handle.db, ana, {
+      objetivo: "manter",
+      alturaCm: 170,
+      nascimento: nasc(40),
+      sexoCalculo: "masculino",
+      atividade: "leve",
+    });
+    logWeight(handle.db, ana, { pesoKg: 75, data: "2026-11-01" });
+    const r = suggestGoalForUser(handle.db, ana, HOJE);
+    if (r.tipo !== "sugestao") throw new Error("esperava sugestão");
+    expect(() => SugestaoMetaDtoSchema.strict().parse(r.sugestao)).not.toThrow();
+  });
+
+  it("meta inserida sem origem explícita volta manual em getGoalForDate", () => {
+    handle.db
+      .insert(dailyGoals)
+      .values({ userId: ana, ...META, vigenteDesde: "2026-11-01" })
+      .run();
+    expect(getGoalForDate(handle.db, ana, HOJE)?.origem).toBe("manual");
+  });
+
+  it("ritmo rápido salvo no perfil chega ao cálculo (ajuste -20%)", () => {
+    updateProfile(handle.db, ana, {
+      objetivo: "perder",
+      alturaCm: 170,
+      nascimento: nasc(30),
+      sexoCalculo: "masculino",
+      atividade: "moderado",
+      ritmo: "rapido",
+    });
+    logWeight(handle.db, ana, { pesoKg: 90, data: "2026-11-01" });
+    const r = suggestGoalForUser(handle.db, ana, HOJE);
+    if (r.tipo !== "sugestao") throw new Error("esperava sugestão");
+    expect(r.sugestao.ajustePct).toBe(-20);
   });
 
   it("isolamento: a sugestão de Beto não usa perfil nem pesagem de Ana", () => {
