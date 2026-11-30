@@ -83,7 +83,7 @@ function CorpoForm({ profile }: { profile: ProfileDto }) {
         keyboardType="number-pad"
         editable={!enviando}
       />
-      <Nota>{TEXTO_CONSENTIMENTO}</Nota>
+      <Nota texto={TEXTO_CONSENTIMENTO} />
       <ErrorMessage>{erro}</ErrorMessage>
     </StepLayout>
   );

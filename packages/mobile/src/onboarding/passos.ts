@@ -82,6 +82,16 @@ export const TEXTO_CONSENTIMENTO =
 export const TEXTO_SEXO =
   "A fórmula de gasto energético usa sexo biológico. Se preferir não dizer, usamos a média.";
 
+/**
+ * Avisos fixos do passo 6: os 1º e 3º são os textos do docs/ONBOARDING.md § Riscos, sem mudança;
+ * o 2º é o aviso para gestantes, lactantes e condições clínicas (H-019).
+ */
+export const AVISOS_META = [
+  "Esta é uma estimativa a partir de fórmulas usadas por nutricionistas. Não substitui orientação de um profissional de saúde.",
+  "Gestação, amamentação ou condição de saúde (como diabetes ou doença renal) pedem uma meta combinada com um profissional.",
+  "Se a relação com a comida estiver difícil, procure ajuda profissional.",
+] as const;
+
 /** Os 4 objetivos (docs/ONBOARDING.md § 2.1). */
 export const OBJETIVO_OPCOES: readonly { value: Objetivo; label: string; descricao: string }[] = [
   { value: "perder", label: "Perder peso", descricao: "Comer um pouco abaixo do que você gasta." },

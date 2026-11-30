@@ -99,7 +99,7 @@ function AlvoForm({ profile, objetivo }: { profile: ProfileDto; objetivo: Objeti
         </>
       }
     >
-      <Nota>{TEXTO_ALVO}</Nota>
+      <Nota texto={TEXTO_ALVO} />
       <Field
         label="Peso-alvo (kg)"
         value={alvo}

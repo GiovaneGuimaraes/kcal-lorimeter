@@ -80,8 +80,8 @@ export function irPara(passo: Passo) {
 }
 
 /** Linha mono de explicação (hint, consentimento, avisos neutros). */
-export function Nota({ children }: { children: string }) {
-  return <Text style={styles.nota}>{children}</Text>;
+export function Nota({ texto }: { texto: string }) {
+  return <Text style={styles.nota}>{texto}</Text>;
 }
 
 const styles = StyleSheet.create({

@@ -116,7 +116,7 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
         onChange={setSexo}
         disabled={enviando}
       />
-      <Nota>{TEXTO_SEXO}</Nota>
+      <Nota texto={TEXTO_SEXO} />
       <ErrorMessage>{erro}</ErrorMessage>
     </StepLayout>
   );
