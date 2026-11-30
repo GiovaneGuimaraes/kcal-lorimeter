@@ -29,6 +29,7 @@ packages/
   rest-api/  @kcal/rest-api  — Hono; createApp({db,jwtSecret}); src/env.ts; routes/ + middleware/require-user.ts; README com os endpoints
   db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
+  energy-core/ @kcal/energy-core — meta sugerida, funções puras (idadeEm, tmbMifflin, gastoDiario, kcalAlvo com piso, pesoReferencia, dividirMacros, sugerirMeta) + constantes para "COMO CALCULAMOS"
   stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
   llm/       @kcal/llm       — createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod
   auth-core/ @kcal/auth-core — scrypt + JWT (jose v5); registerUser, authenticate, signSession, verifySession
