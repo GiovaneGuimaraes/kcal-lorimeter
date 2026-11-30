@@ -11,7 +11,7 @@ import {
   type WeightDto,
 } from "@kcal/shared";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { errorMessage } from "../api/client";
@@ -48,6 +48,7 @@ export const AVISO_ESTIMATIVA =
   "Esta é uma estimativa a partir de fórmulas usadas por nutricionistas. Não substitui orientação de um profissional de saúde.";
 
 const ERRO_PERFIL = "Não foi possível carregar o seu perfil.";
+const ERRO_ATUALIZAR = "Peso registrado, mas não foi possível atualizar os dados na tela.";
 
 /** Quantas pesagens da janela de 30 dias a lista mostra (mais recentes primeiro). */
 const PESAGENS_VISIVEIS = 7;
@@ -98,7 +99,11 @@ function corpoDe(
   }
   if (r.sexoCalculo) corpo.sexoCalculo = r.sexoCalculo;
   if (r.atividade) corpo.atividade = r.atividade;
-  if (r.pesoAlvoKg.trim() !== "") {
+  if (r.objetivo !== "perder" && r.objetivo !== "ganhar") {
+    // Manter/acompanhar não têm alvo nem ritmo (e os campos ficam ocultos): limpa o que existir.
+    if (atual.pesoAlvoKg != null) corpo.pesoAlvoKg = null;
+    if (atual.ritmo != null) corpo.ritmo = null;
+  } else if (r.pesoAlvoKg.trim() !== "") {
     corpo.pesoAlvoKg = parseNumber(r.pesoAlvoKg);
     if (r.ritmo) corpo.ritmo = r.ritmo;
   } else if (atual.pesoAlvoKg != null) {
@@ -121,6 +126,8 @@ export default function PerfilScreen() {
   const hoje = todayLocal();
 
   const [rascunho, setRascunho] = useState<Rascunho | null>(profile ? rascunhoDe(profile) : null);
+  const patchEmVoo = useRef(false);
+  const pesoEmVoo = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
@@ -175,7 +182,9 @@ export default function PerfilScreen() {
   }
 
   async function enviarPatch(corpo: UpdateProfileBody) {
-    if (!profile) return;
+    // Ref (e não só o estado): dois toques antes do re-render não viram dois PATCH.
+    if (!profile || patchEmVoo.current) return;
+    patchEmVoo.current = true;
     setSalvando(true);
     setErro(null);
     setErros({});
@@ -194,6 +203,7 @@ export default function PerfilScreen() {
         setErro(errorMessage(err));
       }
     } finally {
+      patchEmVoo.current = false;
       setSalvando(false);
     }
   }
@@ -223,22 +233,31 @@ export default function PerfilScreen() {
   }
 
   async function registrarPeso() {
+    if (pesoEmVoo.current) return;
     const parsed = PesoKgSchema.safeParse(parseNumber(pesoTexto));
     if (!parsed.success) {
       setErroPeso(parsed.error.issues[0]?.message);
       return;
     }
+    pesoEmVoo.current = true;
     setErroPeso(undefined);
     setErro(null);
     setPesando(true);
     try {
       // `data` local: o default da API é a data UTC, que vira o dia errado à noite no Brasil.
       await logWeight({ pesoKg: parsed.data, data: todayLocal() });
-      await Promise.all([refresh(), carregarPesagens()]);
       setAviso("Peso registrado.");
+      // O peso já foi gravado: falha ao reler o perfil é um aviso à parte, não "erro ao registrar".
+      try {
+        await refresh();
+      } catch {
+        setErro(ERRO_ATUALIZAR);
+      }
+      await carregarPesagens();
     } catch (err) {
       setErro(errorMessage(err));
     } finally {
+      pesoEmVoo.current = false;
       setPesando(false);
     }
   }
@@ -252,6 +271,16 @@ export default function PerfilScreen() {
   const ocupado = salvando || pesando;
   const opcoesRitmo = ritmoOptions(rascunho?.objetivo ?? null);
   const comAlvo = rascunho?.objetivo === "perder" || rascunho?.objetivo === "ganhar";
+  // Campos com `ErrorMessage`/`error` visível agora; erro de qualquer outro campo vai para o geral.
+  const visiveis = new Set(["objetivo", "alturaCm", "nascimento", "sexoCalculo", "atividade"]);
+  if (comAlvo) visiveis.add("pesoAlvoKg");
+  if (comAlvo && opcoesRitmo.length > 0 && rascunho?.pesoAlvoKg.trim() !== "")
+    visiveis.add("ritmo");
+  const semDestino =
+    Object.entries(erros)
+      .filter(([campo]) => !visiveis.has(campo))
+      .map(([, mensagem]) => mensagem)
+      .join(" ") || null;
   const recentes = [...pesagens].reverse().slice(0, PESAGENS_VISIVEIS);
 
   return (
@@ -266,7 +295,7 @@ export default function PerfilScreen() {
               COMPLETAR PERFIL
             </Text>
             <Text style={styles.texto}>
-              Preencha os dados abaixo para a app poder sugerir uma meta.
+              Preencha os dados abaixo para o app poder sugerir uma meta.
             </Text>
           </View>
         ) : null}
@@ -351,6 +380,7 @@ export default function PerfilScreen() {
               </>
             ) : null}
             <ErrorMessage>{erro}</ErrorMessage>
+            <ErrorMessage>{semDestino}</ErrorMessage>
             {aviso ? (
               <Text accessibilityLiveRegion="polite" style={styles.texto}>
                 {aviso}

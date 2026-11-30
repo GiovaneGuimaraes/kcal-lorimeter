@@ -1,5 +1,5 @@
 import type { ProfileDto } from "@kcal/shared";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { deleteItemAsync } from "expo-secure-store";
 import type { ReactNode } from "react";
@@ -237,6 +237,98 @@ describe("PerfilScreen", () => {
 
     expect(await screen.findByText("sem revisão")).toBeOnTheScreen();
     expect(deleteItemAsync).toHaveBeenCalled();
+  });
+
+  it("perder com ritmo rápido → manter manda objetivo e limpa alvo e ritmo", async () => {
+    const perfil: ProfileDto = {
+      ...PERFIL_CONCLUIDO,
+      objetivo: "perder",
+      pesoAtualKg: 70,
+      pesoAlvoKg: 60,
+      ritmo: "rapido",
+    };
+    const fetchMock = api({ perfil });
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("radio", { name: "Manter" }));
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
+    const [, init] = chamadas(fetchMock, "PATCH", "/profile")[0] ?? [];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      objetivo: "manter",
+      pesoAlvoKg: null,
+      ritmo: null,
+    });
+  });
+
+  it("erro de coerência em campo oculto aparece na mensagem geral (não some)", async () => {
+    const mensagem = "O ritmo rápido só vale para perder peso.";
+    api({
+      patch: () => jsonResponse(400, { erro: mensagem, erros: [{ campo: "ritmo", mensagem }] }),
+    });
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("radio", { name: "Alto" }));
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    expect(await screen.findByText(mensagem)).toBeOnTheScreen();
+  });
+
+  it("dois toques seguidos em Salvar mandam um único PATCH", async () => {
+    let liberar: (r: Response) => void = () => {};
+    const pendente = new Promise<Response>((resolve) => {
+      liberar = resolve;
+    });
+    const fetchMock = api();
+    const base = fetchMock.getMockImplementation() as (
+      u: string,
+      i?: RequestInit,
+    ) => Promise<Response>;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      init?.method === "PATCH" ? pendente : base(url, init),
+    );
+    await renderPerfil();
+    await userEvent.setup().press(screen.getByRole("radio", { name: "Alto" }));
+    const botao = screen.getByRole("button", { name: "Salvar dados" });
+
+    // Os dois toques no mesmo ciclo, antes de o estado `salvando` renderizar.
+    await act(async () => {
+      fireEvent.press(botao);
+      fireEvent.press(botao);
+    });
+
+    expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1);
+    await act(async () => {
+      liberar(jsonResponse(200, { ...PERFIL_CONCLUIDO, atividade: "alto" }));
+    });
+  });
+
+  it("peso gravado mas refresh do perfil falhou: 'Peso registrado.' e aviso separado", async () => {
+    const fetchMock = api();
+    await renderPerfil();
+    const base = fetchMock.getMockImplementation() as (
+      u: string,
+      i?: RequestInit,
+    ) => Promise<Response>;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      (init?.method ?? "GET") === "GET" && String(url).endsWith("/profile")
+        ? jsonResponse(500, { erro: "falhou" })
+        : base(url, init),
+    );
+    const user = userEvent.setup();
+
+    const campo = screen.getByLabelText("Peso atual (kg)");
+    await user.clear(campo);
+    await user.type(campo, "69");
+    await user.press(screen.getByRole("button", { name: "Registrar peso" }));
+
+    expect(await screen.findByText("Peso registrado.")).toBeOnTheScreen();
+    expect(
+      await screen.findByText("Peso registrado, mas não foi possível atualizar os dados na tela."),
+    ).toBeOnTheScreen();
   });
 
   it("Editar meta abre /meta", async () => {
