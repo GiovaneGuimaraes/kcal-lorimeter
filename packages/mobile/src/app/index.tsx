@@ -21,6 +21,7 @@ import { useSession } from "../auth/session";
 import { DayPanel } from "../day/day-panel";
 import { WeightCard } from "../day/weight-card";
 import { Button, ErrorMessage, Field } from "../ui/components";
+import { Decorativo } from "../ui/decorative";
 import { initials } from "../ui/format";
 import { Logo } from "../ui/logo";
 import { textStyles, theme } from "../ui/theme";
@@ -229,19 +230,28 @@ function VoiceButton(props: {
 
 function MicIcon({ color }: { color: string }) {
   return (
-    <Svg width={26} height={26} viewBox="0 0 24 24" accessibilityElementsHidden>
-      <Rect x={8} y={2} width={8} height={13} rx={4} fill={color} />
-      <Path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" stroke={color} strokeWidth={2.4} fill="none" />
-    </Svg>
+    <Decorativo>
+      <Svg width={26} height={26} viewBox="0 0 24 24">
+        <Rect x={8} y={2} width={8} height={13} rx={4} fill={color} />
+        <Path
+          d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"
+          stroke={color}
+          strokeWidth={2.4}
+          fill="none"
+        />
+      </Svg>
+    </Decorativo>
   );
 }
 
 function PencilIcon({ color }: { color: string }) {
   return (
-    <Svg width={30} height={30} viewBox="0 0 24 24" accessibilityElementsHidden>
-      <Path d="M4 20l1-5L16 4l4 4L9 19z" stroke={color} strokeWidth={2.4} fill="none" />
-      <Path d="M13.5 6.5l4 4" stroke={color} strokeWidth={2.4} />
-    </Svg>
+    <Decorativo>
+      <Svg width={30} height={30} viewBox="0 0 24 24">
+        <Path d="M4 20l1-5L16 4l4 4L9 19z" stroke={color} strokeWidth={2.4} fill="none" />
+        <Path d="M13.5 6.5l4 4" stroke={color} strokeWidth={2.4} />
+      </Svg>
+    </Decorativo>
   );
 }
 

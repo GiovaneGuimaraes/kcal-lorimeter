@@ -1,4 +1,5 @@
 import {
+  faixaPesoReferencia,
   GoalDtoSchema,
   ListWeightsQuerySchema,
   LogWeightSchema,
@@ -305,5 +306,35 @@ describe("ProfileCoherenceResponseSchema (400 de coerência do PATCH /profile)",
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [] })).toBe(false);
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x" })).toBe(false);
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [{ campo: "a" }] })).toBe(false);
+  });
+});
+
+describe("faixaPesoReferencia", () => {
+  it("IMC 18,5 a 24,9 em kg com 1 casa (mínimo sobe, máximo desce)", () => {
+    expect(faixaPesoReferencia(165)).toEqual({ minKg: 50.4, maxKg: 67.7 });
+    expect(faixaPesoReferencia(150)).toEqual({ minKg: 41.7, maxKg: 56 });
+    expect(faixaPesoReferencia(190)).toEqual({ minKg: 66.8, maxKg: 89.8 });
+  });
+
+  it("o mínimo da faixa passa na validação de coerência do alvo", () => {
+    for (const h of [120, 150, 165, 173, 190, 230]) {
+      const f = faixaPesoReferencia(h);
+      expect(f).not.toBeNull();
+      expect(
+        validarCoerenciaPerfil({
+          objetivo: "perder",
+          alturaCm: h,
+          pesoAtualKg: 300,
+          pesoAlvoKg: f?.minKg,
+        }),
+      ).toEqual([]);
+    }
+  });
+
+  it("altura vazia ou inválida → null", () => {
+    expect(faixaPesoReferencia(null)).toBeNull();
+    expect(faixaPesoReferencia(undefined)).toBeNull();
+    expect(faixaPesoReferencia(0)).toBeNull();
+    expect(faixaPesoReferencia(Number.NaN)).toBeNull();
   });
 });

@@ -183,8 +183,40 @@ com motivo, ex. "INFORME A ALTURA" — usa o `disabledReason` que já existe).
 | 2 | **SEU CORPO.** | `Field` "PESO (KG)" (decimal) e "ALTURA (CM)" (inteiro). |
 | 3 | **SOBRE VOCÊ.** | Nascimento em 3 `Field` (DIA · MÊS · ANO) + `SegmentedRow` "SEXO PARA O CÁLCULO" (3 opções) + hint. |
 | 4 | **SUA ROTINA.** | `OptionList` com 5 níveis e descrição concreta ("Sentado quase o dia todo, sem treino" … "Treino pesado quase todo dia ou trabalho braçal"). |
-| 5 | **ONDE QUER CHEGAR?** *(só perder/ganhar; opcional)* | `Field` "PESO-ALVO (KG)" + `SegmentedRow` "RITMO". Botão "PULAR". |
+| 5 | **ONDE QUER CHEGAR?** *(só perder/ganhar; opcional)* | `Field` "PESO-ALVO (KG)" (com a faixa de referência da altura) + `OptionList` "RITMO" com selo, efeito e contrapartida de cada opção (§ 4.1). Botão "PULAR". |
 | 6 | **SUA META.** | Bloco herói amarelo com kcal sugeridas (número display 108), grade de macros igual à do painel, link "COMO CALCULAMOS" (expande TMB, fator, ajuste, piso), aviso fixo (§ 6). Botões: "USAR ESTA META" (primário) · "AJUSTAR" (abre os 4 `Field` preenchidos). Se `semDeficitSeguro`/`pisoAplicado`: linha mono neutra explicando. Se idade < 18: sem sugestão, só os 4 campos manuais. |
+
+### 4.1 Ritmo e peso-alvo no passo 5 (ajuste pós-validação)
+
+- Os ritmos viram `OptionList`. O **padrão** é o recomendado nos dois objetivos: leva o selo
+  "RECOMENDADO" e vem pré-selecionado quando não há ritmo salvo (um ritmo salvo continua marcado).
+- Cada opção mostra duas linhas, **calculadas pelo código** (`onboarding/ritmos.ts`: `infoRitmos` roda
+  `sugerirMeta` do energy-core com o ritmo trocado): (1) o ajuste efetivo em % sobre o gasto e a ordem
+  de grandeza em kg/semana (`Δkcal/dia × 7 ÷ 7700`, "cerca de 0,3 kg por semana"); (2) a contrapartida,
+  em linguagem neutra:
+
+  | Objetivo | Ritmo | Contrapartida |
+  |---|---|---|
+  | perder | lento | mais fácil de manter; o resultado demora mais |
+  | perder | padrão | equilíbrio entre resultado e conforto no dia a dia |
+  | perder | rápido | mais fome e cansaço, maior chance de perder massa magra e de desistir; não é indicado por muito tempo |
+  | ganhar | lento | menos gordura junto com o ganho; o peso sobe mais devagar |
+  | ganhar | padrão | ganho mais rápido, com mais gordura junto |
+
+- **Piso de segurança**: se o piso elevou as kcal (`pisoAplicado`), a linha diz "O piso de segurança
+  (N kcal) limita este ritmo: na prática fica em −X%…" com o ajuste real; se `semDeficitSeguro`, todas
+  as opções dizem que não há déficit seguro e que a meta fica na manutenção. A tela nunca promete o
+  que o cálculo não cumpre.
+- Sem dados para o gasto (perfil incompleto, idade fora de 18–100): só o ajuste nominal (`AJUSTE_PCT`)
+  e a contrapartida, **sem kg**.
+- Imagens decorativas (ícones do painel) ficam escondidas dos leitores de tela por `ui/decorative.tsx`:
+  `aria-hidden` no web; `accessibilityElementsHidden` + `importantForAccessibility` no nativo
+  (`accessibilityElementsHidden` direto no `<Svg>` gera aviso no web).
+- **Peso-alvo**: texto de apoio neutro com a faixa de referência para a altura (IMC 18,5 a 24,9, em kg
+  com 1 casa; `faixaPesoReferencia` em `@kcal/shared`: o mínimo sobe e o máximo desce, então o mínimo
+  mostrado sempre passa na validação). Alvo abaixo da faixa (perder) mostra, já ao digitar, a mensagem
+  de sempre: "Esse peso fica abaixo da faixa saudável para a sua altura." Os avisos de "não é
+  orientação médica" do passo 6 não mudam.
 
 - **Voltar**: "←" e o voltar do Android vão para o passo anterior, valores preservados (vêm do servidor).
 - **Salvar a cada passo**: "CONTINUAR" faz `PATCH /profile` parcial. Nada de dado de saúde em
