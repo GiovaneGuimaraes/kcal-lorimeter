@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Text } from "react-native";
 import PerfilScreen, { AVISO_ESTIMATIVA } from "../src/app/perfil";
 import { SessionProvider } from "../src/auth/session";
+import { TEXTO_SEXO_TROCADO } from "../src/onboarding/composicao";
 import { todayLocal } from "../src/day/dates";
 import { ProfileProvider } from "../src/profile/profile-store";
 import { ReviewProvider, useReview } from "../src/voice/review-store";
@@ -105,6 +106,73 @@ describe("PerfilScreen", () => {
     expect(JSON.parse(String((init as RequestInit).body))).toEqual({ atividade: "alto" });
     expect(chamadas(fetchMock, "PUT", "/goals")).toHaveLength(0);
     expect(await screen.findByText("Dados salvos.")).toBeOnTheScreen();
+  });
+
+  it("composição corporal opcional: escolher silhueta e percentual manda só esses campos; NÃO SEI limpa", async () => {
+    const fetchMock = api();
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    // Quem já tinha concluído não é obrigado a responder: nada marcado, "Não sei" por padrão.
+    expect(screen.getByRole("radio", { name: "Não sei", checked: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "Silhueta 3" }));
+    await user.type(screen.getByLabelText("Sei meu percentual de gordura (%)"), "17,5");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
+    const [, init] = chamadas(fetchMock, "PATCH", "/profile")[0] ?? [];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      tipoCorpo: 3,
+      gorduraPct: 17.5,
+    });
+    expect(await screen.findByText("Dados salvos.")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("radio", { name: "Não sei" }));
+    await user.clear(screen.getByLabelText("Sei meu percentual de gordura (%)"));
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(2));
+    const [, init2] = chamadas(fetchMock, "PATCH", "/profile")[1] ?? [];
+    expect(JSON.parse(String((init2 as RequestInit).body))).toEqual({
+      tipoCorpo: null,
+      gorduraPct: null,
+    });
+  });
+
+  it("trocar o sexo com silhueta salva: desmarca, avisa, mantém o percentual e manda tipoCorpo: null", async () => {
+    const fetchMock = api({
+      perfil: { ...PERFIL_CONCLUIDO, sexoCalculo: "masculino", tipoCorpo: 3, gorduraPct: 17.5 },
+    });
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    expect(screen.getByRole("radio", { name: "Silhueta 3", checked: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "Feminino" }));
+
+    expect(screen.getByText(TEXTO_SEXO_TROCADO)).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Não sei", checked: true })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Sei meu percentual de gordura (%)").props.value).toBe("17,5");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
+    const [, init] = chamadas(fetchMock, "PATCH", "/profile")[0] ?? [];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      sexoCalculo: "feminino",
+      tipoCorpo: null,
+    });
+  });
+
+  it("percentual inválido no perfil: mensagem no campo e nenhum PATCH", async () => {
+    const fetchMock = api();
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Sei meu percentual de gordura (%)"), "75");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    expect(
+      await screen.findByText("O percentual de gordura deve ser de no máximo 60%"),
+    ).toBeOnTheScreen();
+    expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(0);
   });
 
   it("sem alteração não chama a API", async () => {

@@ -99,7 +99,7 @@ describe("migração 0001_profile — upgrade de um banco criado só com a 0000"
     const aplicadas = h1.sqlite.prepare("select count(*) as n from __drizzle_migrations").get() as {
       n: number;
     };
-    expect(aplicadas.n).toBe(2);
+    expect(aplicadas.n).toBe(3);
     h1.close();
 
     // 3. Abre de novo: sem erro e sem duplicar nada.
@@ -111,7 +111,7 @@ describe("migração 0001_profile — upgrade de um banco criado só com a 0000"
       .get() as {
       n: number;
     };
-    expect(aplicadas2.n).toBe(2);
+    expect(aplicadas2.n).toBe(3);
     h2.close();
   });
 });

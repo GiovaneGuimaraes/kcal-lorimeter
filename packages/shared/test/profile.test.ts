@@ -1,5 +1,7 @@
 import {
   faixaPesoReferencia,
+  GorduraPctSchema,
+  TipoCorpoSchema,
   GoalDtoSchema,
   ListWeightsQuerySchema,
   LogWeightSchema,
@@ -224,6 +226,8 @@ describe("ProfileDtoSchema", () => {
       atividade: null,
       pesoAlvoKg: null,
       ritmo: null,
+      tipoCorpo: null,
+      gorduraPct: null,
       pesoAtualKg: null,
       onboardingConcluidoEm: null,
       onboardingPuladoEm: null,
@@ -276,8 +280,23 @@ describe("SugestaoMetaDtoSchema", () => {
       semDeficitSeguro: false,
       carboBaixo: false,
       pesoReferenciaKg: 70,
+      formulaTmb: "katch",
+      gorduraPct: 12,
+      fonteGordura: "informado",
+      massaMagraKg: 61.6,
     };
     expect(ok(SugestaoMetaDtoSchema, s)).toBe(true);
+    expect(
+      ok(SugestaoMetaDtoSchema, {
+        ...s,
+        formulaTmb: "mifflin",
+        gorduraPct: null,
+        fonteGordura: null,
+        massaMagraKg: null,
+      }),
+    ).toBe(true);
+    expect(ok(SugestaoMetaDtoSchema, { ...s, formulaTmb: "outra" })).toBe(false);
+    expect(ok(SugestaoMetaDtoSchema, { ...s, fonteGordura: "chute" })).toBe(false);
     const { tmb: _tmb, ...sem } = s;
     expect(ok(SugestaoMetaDtoSchema, sem)).toBe(false);
   });
@@ -306,6 +325,25 @@ describe("ProfileCoherenceResponseSchema (400 de coerência do PATCH /profile)",
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [] })).toBe(false);
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x" })).toBe(false);
     expect(ok(ProfileCoherenceResponseSchema, { erro: "x", erros: [{ campo: "a" }] })).toBe(false);
+  });
+});
+
+describe("composição corporal no perfil", () => {
+  it("TipoCorpoSchema: inteiro de 1 a 6", () => {
+    for (const v of [1, 3, 6]) expect(ok(TipoCorpoSchema, v)).toBe(true);
+    for (const v of [0, 7, 2.5, "2", null]) expect(ok(TipoCorpoSchema, v)).toBe(false);
+  });
+
+  it("GorduraPctSchema: 3 a 60, aceita decimal", () => {
+    for (const v of [3, 12.5, 60]) expect(ok(GorduraPctSchema, v)).toBe(true);
+    for (const v of [2.9, 60.1, "12", Number.NaN]) expect(ok(GorduraPctSchema, v)).toBe(false);
+  });
+
+  it("UpdateProfileSchema aceita os dois (e null para limpar) e recusa fora da faixa", () => {
+    expect(ok(UpdateProfileSchema, { tipoCorpo: 2, gorduraPct: 14 })).toBe(true);
+    expect(ok(UpdateProfileSchema, { tipoCorpo: null, gorduraPct: null })).toBe(true);
+    expect(ok(UpdateProfileSchema, { tipoCorpo: 9 })).toBe(false);
+    expect(ok(UpdateProfileSchema, { gorduraPct: 70 })).toBe(false);
   });
 });
 

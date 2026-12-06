@@ -35,6 +35,10 @@ const SUGESTAO: SugestaoMetaDto = {
   semDeficitSeguro: false,
   carboBaixo: false,
   pesoReferenciaKg: 68.0625,
+  formulaTmb: "mifflin",
+  gorduraPct: null,
+  fonteGordura: null,
+  massaMagraKg: null,
 };
 
 const PERFIL: ProfileDto = { ...PERFIL_COMPLETO, objetivo: "perder" };
@@ -314,13 +318,60 @@ describe("Passo 06 — SUA META.", () => {
 
     await userEvent.setup().press(screen.getByRole("button", { name: "Como calculamos" }));
 
-    expect(screen.getByText(/Mifflin-St Jeor\): 1\.420 kcal/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/Mifflin-St Jeor, a partir de peso, altura, idade e sexo\): 1\.420 kcal/),
+    ).toBeOnTheScreen();
     expect(
       screen.getByText("Fator de atividade: × 1,55 = gasto do dia de 2.201 kcal."),
     ).toBeOnTheScreen();
     expect(screen.getByText("Ajuste do objetivo: −15% sobre o gasto do dia.")).toBeOnTheScreen();
     expect(screen.getByText(/Mínimo seguro \(piso\): 1\.420 kcal/)).toBeOnTheScreen();
     expect(screen.getByText(/68,1 kg de peso de referência/)).toBeOnTheScreen();
+  });
+
+  it("COMO CALCULAMOS diz que usou Katch-McArdle e que a silhueta é uma estimativa", async () => {
+    api({
+      sugestao: jsonResponse(200, {
+        ...SUGESTAO,
+        kcal: 3370,
+        tmb: 2175.76,
+        gastoDiario: 3372.43,
+        formulaTmb: "katch",
+        gorduraPct: 12,
+        fonteGordura: "silhueta",
+        massaMagraKg: 83.6,
+      }),
+    });
+    await renderMeta();
+    await screen.findByLabelText("3.370 kcal por dia sugeridas");
+    await userEvent.setup().press(screen.getByRole("button", { name: "Como calculamos" }));
+
+    expect(
+      screen.getByText(
+        "Gasto em repouso (TMB, fórmula de Katch-McArdle): 2.176 kcal, com 12% de gordura (estimado pela silhueta) e 83,6 kg de massa magra.",
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Mifflin-St Jeor/)).toBeNull();
+    expect(screen.getByText(/Proteína calculada sobre a massa magra/)).toBeOnTheScreen();
+    expect(screen.getByText(/A silhueta é uma estimativa/)).toBeOnTheScreen();
+  });
+
+  it("com percentual informado: Katch-McArdle, sem o aviso da silhueta", async () => {
+    api({
+      sugestao: jsonResponse(200, {
+        ...SUGESTAO,
+        formulaTmb: "katch",
+        gorduraPct: 18.5,
+        fonteGordura: "informado",
+        massaMagraKg: 57.05,
+      }),
+    });
+    await renderMeta();
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+    await userEvent.setup().press(screen.getByRole("button", { name: "Como calculamos" }));
+
+    expect(screen.getByText(/com 18,5% de gordura \(informado por você\)/)).toBeOnTheScreen();
+    expect(screen.queryByText(/A silhueta é uma estimativa/)).toBeNull();
   });
 
   it("sem déficit seguro: linha neutra explicando", async () => {

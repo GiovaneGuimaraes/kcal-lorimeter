@@ -49,7 +49,7 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 | F6 | Lançamento por texto/manual | Mesma tela de revisão, entrada digitada ou busca de alimento. |
 | F7 | Painel do dia | Total consumido × meta (kcal e macros), lista de lançamentos agrupada por refeição, editar/apagar lançamento. |
 | F8 | Histórico | Navegar entre dias. |
-| F9 | Onboarding | Objetivo (perder peso, manter o peso, ganhar massa, só acompanhar), peso, altura, nascimento, sexo para o cálculo, atividade e, se quiser, peso-alvo e ritmo → meta sugerida que a pessoa confirma. Pulável; editável depois no perfil. Pesagem (uma por dia) e card de peso no painel. Desenho em [`ONBOARDING.md`](ONBOARDING.md). |
+| F9 | Onboarding | Objetivo (perder peso, manter o peso, ganhar massa, só acompanhar), peso, altura, nascimento, sexo para o cálculo, atividade e, se quiser, peso-alvo e ritmo → meta sugerida que a pessoa confirma. Opcional (decisão do dono, 2026-12-06): composição corporal — a pessoa escolhe a silhueta que mais se parece com a dela e/ou informa o percentual de gordura, para a meta usar massa magra. Pulável; editável depois no perfil. Pesagem (uma por dia) e card de peso no painel. Desenho em [`ONBOARDING.md`](ONBOARDING.md). |
 
 ### Depois do MVP (candidatas — ver `BACKLOG.md`)
 

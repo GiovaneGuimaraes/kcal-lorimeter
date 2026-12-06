@@ -9,6 +9,8 @@ export const PERFIL_VAZIO: ProfileDto = {
   atividade: null,
   pesoAlvoKg: null,
   ritmo: null,
+  tipoCorpo: null,
+  gorduraPct: null,
   pesoAtualKg: null,
   onboardingConcluidoEm: null,
   onboardingPuladoEm: null,

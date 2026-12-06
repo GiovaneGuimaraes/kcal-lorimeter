@@ -79,6 +79,43 @@ describe("/profile", () => {
     expect(ruim.status).toBe(400);
   });
 
+  it("composição corporal: aceita silhueta 1–6 e gordura 3–60, null limpa, recusa o resto", async () => {
+    const ok = await req(ana, "PATCH", "/profile", { tipoCorpo: 2, gorduraPct: 12.5 });
+    expect(ok.status).toBe(200);
+    expect(ProfileDtoSchema.parse(await ok.json())).toMatchObject({
+      tipoCorpo: 2,
+      gorduraPct: 12.5,
+    });
+    for (const body of [
+      { tipoCorpo: 0 },
+      { tipoCorpo: 7 },
+      { tipoCorpo: 2.5 },
+      { tipoCorpo: "2" },
+      { gorduraPct: 2.9 },
+      { gorduraPct: 60.1 },
+      { gorduraPct: "12" },
+    ]) {
+      expect((await req(ana, "PATCH", "/profile", body)).status).toBe(400);
+    }
+    // Recusado não grava nada.
+    expect(ProfileDtoSchema.parse(await (await req(ana, "GET", "/profile")).json())).toMatchObject({
+      tipoCorpo: 2,
+      gorduraPct: 12.5,
+    });
+    // Beto não vê a composição da Ana.
+    expect(ProfileDtoSchema.parse(await (await req(beto, "GET", "/profile")).json())).toMatchObject(
+      {
+        tipoCorpo: null,
+        gorduraPct: null,
+      },
+    );
+    const limpo = await req(ana, "PATCH", "/profile", { tipoCorpo: null, gorduraPct: null });
+    expect(ProfileDtoSchema.parse(await limpo.json())).toMatchObject({
+      tipoCorpo: null,
+      gorduraPct: null,
+    });
+  });
+
   it("PATCH incoerente → 400 com erros, sem valores, e nada gravado", async () => {
     await req(ana, "POST", "/profile/weights", { pesoKg: 70 });
     await req(ana, "PATCH", "/profile", { objetivo: "perder" });
@@ -189,7 +226,7 @@ describe("log de erro de /profile sem dado de saúde", () => {
     // Banco que lança, com o peso/altura na mensagem do erro, como um driver poderia fazer.
     const db = {
       transaction: () => {
-        throw new Error("falha com alturaCm=173 pesoAlvoKg=61.7");
+        throw new Error("falha com alturaCm=173 pesoAlvoKg=61.7 gorduraPct=17.3");
       },
       select: () => ({
         from: () => ({
@@ -204,7 +241,7 @@ describe("log de erro de /profile sem dado de saúde", () => {
     const res = await app.request("/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ alturaCm: 173, pesoAlvoKg: 61.7 }),
+      body: JSON.stringify({ alturaCm: 173, pesoAlvoKg: 61.7, gorduraPct: 17.3, tipoCorpo: 4 }),
     });
     expect(res.status).toBe(500);
     const logado = spies
@@ -213,5 +250,6 @@ describe("log de erro de /profile sem dado de saúde", () => {
     expect(logado).toContain("erro 500");
     expect(logado).not.toContain("173");
     expect(logado).not.toContain("61.7");
+    expect(logado).not.toContain("17.3");
   });
 });

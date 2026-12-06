@@ -38,6 +38,10 @@ describe("sugerirMeta — casos completos", () => {
       semDeficitSeguro: false,
       carboBaixo: false,
       pesoReferenciaKg: expect.closeTo(68.0625, 9),
+      formulaTmb: "mifflin",
+      gorduraPct: null,
+      fonteGordura: null,
+      massaMagraKg: null,
     });
   });
 

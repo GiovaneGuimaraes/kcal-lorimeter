@@ -77,6 +77,10 @@ export const userProfiles = sqliteTable(
     atividade: text("atividade", { enum: profileAtividade }),
     pesoAlvoKg: real("peso_alvo_kg"),
     ritmo: text("ritmo", { enum: profileRitmo }),
+    /** Silhueta escolhida (1 a 6); opcional. Dado sensível de saúde. */
+    tipoCorpo: integer("tipo_corpo"),
+    /** % de gordura informado (3 a 60); opcional. Dado sensível de saúde. */
+    gorduraPct: real("gordura_pct"),
     /** Momento ISO 8601 em que a pessoa concluiu o onboarding. */
     onboardingConcluidoEm: text("onboarding_concluido_em"),
     /** Momento ISO 8601 em que a pessoa pulou o onboarding. */
@@ -101,6 +105,14 @@ export const userProfiles = sqliteTable(
     check(
       "user_profiles_ritmo_check",
       sql`${t.ritmo} is null or ${t.ritmo} in ('lento', 'padrao', 'rapido')`,
+    ),
+    check(
+      "user_profiles_tipo_corpo_check",
+      sql`${t.tipoCorpo} is null or ${t.tipoCorpo} between 1 and 6`,
+    ),
+    check(
+      "user_profiles_gordura_pct_check",
+      sql`${t.gorduraPct} is null or ${t.gorduraPct} between 3 and 60`,
     ),
   ],
 );

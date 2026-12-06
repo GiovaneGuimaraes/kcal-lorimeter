@@ -25,6 +25,8 @@ import {
 } from "../api/profile";
 import { useSession } from "../auth/session";
 import { addDays, todayLocal } from "../day/dates";
+import { ComposicaoCorporal } from "../onboarding/composicao";
+import { lerGorduraPct } from "../onboarding/silhuetas";
 import { ATIVIDADE_OPCOES, OBJETIVO_OPCOES, ritmoOpcoes, SEXO_OPCOES } from "../onboarding/passos";
 import { brToIso, isoToBr, isoToDayMonth } from "../profile/perfil-format";
 import { useProfile } from "../profile/profile-store";
@@ -54,6 +56,8 @@ type Rascunho = {
   atividade: Atividade | null;
   pesoAlvoKg: string;
   ritmo: Ritmo | null;
+  tipoCorpo: number | null;
+  gorduraPct: string;
 };
 
 function kgTexto(kg: number | null): string {
@@ -69,6 +73,8 @@ function rascunhoDe(p: ProfileDto): Rascunho {
     atividade: p.atividade,
     pesoAlvoKg: kgTexto(p.pesoAlvoKg),
     ritmo: p.ritmo,
+    tipoCorpo: p.tipoCorpo,
+    gorduraPct: kgTexto(p.gorduraPct),
   };
 }
 
@@ -92,6 +98,12 @@ function corpoDe(
   }
   if (r.sexoCalculo) corpo.sexoCalculo = r.sexoCalculo;
   if (r.atividade) corpo.atividade = r.atividade;
+  // Composição corporal é opcional: tirar a escolha / esvaziar o campo limpa o que existia.
+  if (r.tipoCorpo !== null || atual.tipoCorpo !== null) corpo.tipoCorpo = r.tipoCorpo;
+  const g = lerGorduraPct(r.gorduraPct);
+  if ("erro" in g) erros.gorduraPct = g.erro;
+  else if (!g.vazio) corpo.gorduraPct = g.valor;
+  else if (atual.gorduraPct !== null) corpo.gorduraPct = null;
   if (r.objetivo !== "perder" && r.objetivo !== "ganhar") {
     // Manter/acompanhar não têm alvo nem ritmo (e os campos ficam ocultos): limpa o que existir.
     if (atual.pesoAlvoKg != null) corpo.pesoAlvoKg = null;
@@ -125,6 +137,7 @@ export default function PerfilScreen() {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [silhuetaDesmarcada, setSilhuetaDesmarcada] = useState(false);
 
   const [pesoTexto, setPesoTexto] = useState(kgTexto(profile?.pesoAtualKg ?? null));
   const [pesando, setPesando] = useState(false);
@@ -173,7 +186,23 @@ export default function PerfilScreen() {
   }
 
   function mudar<K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) {
-    setRascunho((r) => (r ? { ...r, [campo]: valor } : r));
+    setRascunho((r) => {
+      if (!r) return r;
+      // Trocar o sexo muda a faixa de cada silhueta: desmarca a escolha (o percentual digitado fica).
+      if (
+        campo === "sexoCalculo" &&
+        r.sexoCalculo &&
+        valor !== r.sexoCalculo &&
+        r.tipoCorpo != null
+      ) {
+        return { ...r, sexoCalculo: valor as Rascunho["sexoCalculo"], tipoCorpo: null };
+      }
+      return { ...r, [campo]: valor };
+    });
+    if (campo === "sexoCalculo" && rascunho?.sexoCalculo && valor !== rascunho.sexoCalculo) {
+      if (rascunho.tipoCorpo != null) setSilhuetaDesmarcada(true);
+    }
+    if (campo === "tipoCorpo") setSilhuetaDesmarcada(false);
     setAviso(null);
   }
 
@@ -268,7 +297,15 @@ export default function PerfilScreen() {
   const opcoesRitmo = ritmoOpcoes(rascunho?.objetivo);
   const comAlvo = rascunho?.objetivo === "perder" || rascunho?.objetivo === "ganhar";
   // Campos com `ErrorMessage`/`error` visível agora; erro de qualquer outro campo vai para o geral.
-  const visiveis = new Set(["objetivo", "alturaCm", "nascimento", "sexoCalculo", "atividade"]);
+  const visiveis = new Set([
+    "objetivo",
+    "alturaCm",
+    "nascimento",
+    "sexoCalculo",
+    "atividade",
+    "gorduraPct",
+    "tipoCorpo",
+  ]);
   if (comAlvo) visiveis.add("pesoAlvoKg");
   if (comAlvo && opcoesRitmo.length > 0 && rascunho?.pesoAlvoKg.trim() !== "")
     visiveis.add("ritmo");
@@ -343,6 +380,18 @@ export default function PerfilScreen() {
               disabled={ocupado}
             />
             <ErrorMessage>{erros.sexoCalculo}</ErrorMessage>
+            {rascunho.sexoCalculo ? (
+              <ComposicaoCorporal
+                sexo={rascunho.sexoCalculo}
+                tipo={rascunho.tipoCorpo}
+                onTipo={(v) => mudar("tipoCorpo", v)}
+                gordura={rascunho.gorduraPct}
+                onGordura={(t) => mudar("gorduraPct", t)}
+                erroGordura={erros.gorduraPct ?? erros.tipoCorpo}
+                silhuetaDesmarcada={silhuetaDesmarcada}
+                disabled={ocupado}
+              />
+            ) : null}
             <AtividadeList
               value={rascunho.atividade}
               onChange={(v) => mudar("atividade", v)}

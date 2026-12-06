@@ -21,3 +21,12 @@ export type CampoPerfil =
 
 /** Data no formato `YYYY-MM-DD`. */
 export type DataIso = string;
+
+/** Silhueta escolhida (1 a 6, da faixa de gordura mais baixa à mais alta); a faixa depende do sexo. */
+export type TipoCorpo = 1 | 2 | 3 | 4 | 5 | 6;
+
+/** De onde veio o percentual de gordura usado no cálculo. */
+export type FonteGordura = "informado" | "silhueta";
+
+/** Fórmula usada para a TMB. */
+export type FormulaTmb = "mifflin" | "katch";

@@ -148,6 +148,35 @@ describe("GET /goals/suggestion e origem de /goals", () => {
     expect(deBeto.kcal).not.toBe(deAna.kcal);
     expect(deBeto.pesoReferenciaKg).not.toBe(deAna.pesoReferenciaKg);
   });
+  it("composição: sem ela Mifflin; com % informado ou silhueta, Katch-McArdle; isolada por pessoa", async () => {
+    const corpo = { alturaCm: 180, sexoCalculo: "masculino", pesoKg: 95 };
+    await montarPerfil(ana, nascimentoComIdade(30), true, corpo);
+    await montarPerfil(beto, nascimentoComIdade(30), true, corpo);
+    const sug = async (tk: string) =>
+      SugestaoMetaDtoSchema.parse(await (await req(tk, "GET", "/goals/suggestion")).json());
+
+    const sem = await sug(ana);
+    expect(sem).toMatchObject({ formulaTmb: "mifflin", gorduraPct: null, fonteGordura: null });
+    expect(sem.massaMagraKg).toBeNull();
+
+    // 95 kg a 12% → 83,6 kg magros → TMB 2175,76 (Katch-McArdle).
+    expect((await req(ana, "PATCH", "/profile", { gorduraPct: 12 })).status).toBe(200);
+    const informado = await sug(ana);
+    expect(informado).toMatchObject({ formulaTmb: "katch", fonteGordura: "informado" });
+    expect(informado.tmb).toBeCloseTo(2175.76, 6);
+    expect(informado.massaMagraKg).toBeCloseTo(83.6, 6);
+    expect(informado.proteinaG).toBeGreaterThan(sem.proteinaG);
+
+    // Silhueta 2 (masculino, 10–14%) = 12%; o informado, quando existe, vence.
+    expect((await req(beto, "PATCH", "/profile", { tipoCorpo: 2 })).status).toBe(200);
+    expect(await sug(beto)).toMatchObject({ fonteGordura: "silhueta", gorduraPct: 12 });
+    expect((await req(beto, "PATCH", "/profile", { gorduraPct: 20 })).status).toBe(200);
+    expect(await sug(beto)).toMatchObject({ fonteGordura: "informado", gorduraPct: 20 });
+
+    // A composição do Beto não mexeu na da Ana.
+    expect(await sug(ana)).toMatchObject({ fonteGordura: "informado", gorduraPct: 12 });
+  });
+
   it("PUT sem origem → manual; com sugerida → sugerida, e GET devolve", async () => {
     const manual = GoalDtoSchema.parse(
       await (await req(ana, "PUT", "/goals", { ...META, vigenteDesde: "2026-01-01" })).json(),

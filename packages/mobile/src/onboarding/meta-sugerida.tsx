@@ -381,6 +381,23 @@ function pct(n: number): string {
   return `${n > 0 ? "+" : "−"}${String(Math.abs(n)).replace(".", ",")}%`;
 }
 
+/** Qual fórmula da TMB foi usada, e com que composição. */
+export function textoFormula(s: SugestaoMetaDto): string {
+  if (s.formulaTmb === "katch" && s.gorduraPct != null && s.massaMagraKg != null) {
+    const origem = s.fonteGordura === "silhueta" ? "estimado pela silhueta" : "informado por você";
+    return `Gasto em repouso (TMB, fórmula de Katch-McArdle): ${formatKcal(s.tmb)} kcal, com ${formatGrams(s.gorduraPct)}% de gordura (${origem}) e ${formatGrams(s.massaMagraKg)} kg de massa magra.`;
+  }
+  return `Gasto em repouso (TMB, fórmula de Mifflin-St Jeor, a partir de peso, altura, idade e sexo): ${formatKcal(s.tmb)} kcal.`;
+}
+
+/** Base da proteína e da gordura. */
+export function textoProteina(s: SugestaoMetaDto): string {
+  if (s.formulaTmb === "katch") {
+    return `Proteína calculada sobre a massa magra (limitada a 2 g por kg do peso total); a gordura usa ${formatGrams(s.pesoReferenciaKg)} kg de peso de referência; o carboidrato completa as kcal.`;
+  }
+  return `Proteína e gordura calculadas sobre ${formatGrams(s.pesoReferenciaKg)} kg de peso de referência; o carboidrato completa as kcal.`;
+}
+
 /** "COMO CALCULAMOS": link que expande TMB, fator, ajuste e piso (números vêm da API). */
 function ComoCalculamos({
   sugestao: s,
@@ -409,9 +426,7 @@ function ComoCalculamos({
       {aberto ? (
         <View style={styles.comoCorpo}>
           <Nota texto={`Idade: ${s.idade} anos.`} />
-          <Nota
-            texto={`Gasto em repouso (TMB, fórmula de Mifflin-St Jeor): ${formatKcal(s.tmb)} kcal.`}
-          />
+          <Nota texto={textoFormula(s)} />
           <Nota
             texto={`Fator de atividade: × ${fator} = gasto do dia de ${formatKcal(s.gastoDiario)} kcal.`}
           />
@@ -419,9 +434,10 @@ function ComoCalculamos({
           <Nota
             texto={`Mínimo seguro (piso): ${formatKcal(s.pisoKcal)} kcal, o maior entre a TMB e um mínimo fixo.`}
           />
-          <Nota
-            texto={`Proteína e gordura calculadas sobre ${formatGrams(s.pesoReferenciaKg)} kg de peso de referência; o carboidrato completa as kcal.`}
-          />
+          <Nota texto={textoProteina(s)} />
+          {s.fonteGordura === "silhueta" ? (
+            <Nota texto="A silhueta é uma estimativa: usamos o meio da faixa de gordura da figura escolhida. Se você souber o seu percentual, informe no perfil." />
+          ) : null}
           <Nota
             texto={
               "Fórmulas erram cerca de 10% para mais ou para menos em cada pessoa. A meta é sua: ajuste quando quiser."
