@@ -86,7 +86,15 @@ const styles = StyleSheet.create({
   textOff: { color: c.textFaint },
 });
 
-type ListOption<T extends string> = { value: T; label: string; descricao: string };
+type ListOption<T extends string> = {
+  value: T;
+  label: string;
+  descricao: string;
+  /** Linhas extras abaixo da descrição (ex.: efeito e contrapartida de um ritmo). */
+  detalhes?: readonly string[];
+  /** Selo ao lado do rótulo (ex.: "Recomendado"). */
+  selo?: string;
+};
 
 type OptionListProps<T extends string> = {
   /** Nome do grupo lido pelo leitor de tela (ex.: "Objetivo"). */
@@ -118,7 +126,9 @@ export function OptionList<T extends string>({
             key={opt.value}
             accessibilityRole="radio"
             accessibilityLabel={opt.label}
-            accessibilityHint={opt.descricao}
+            accessibilityHint={[opt.selo, opt.descricao, ...(opt.detalhes ?? [])]
+              .filter(Boolean)
+              .join(". ")}
             accessibilityState={{ checked, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => onChange(opt.value)}
@@ -130,8 +140,20 @@ export function OptionList<T extends string>({
           >
             <View style={[list.radio, checked && list.radioChecked]} />
             <View style={list.text}>
-              <Text style={list.label}>{opt.label}</Text>
-              <Text style={list.descricao}>{opt.descricao}</Text>
+              <View style={list.titulo}>
+                <Text style={list.label}>{opt.label}</Text>
+                {opt.selo ? (
+                  <View style={list.selo}>
+                    <Text style={list.seloText}>{opt.selo.toUpperCase()}</Text>
+                  </View>
+                ) : null}
+              </View>
+              {opt.descricao ? <Text style={list.descricao}>{opt.descricao}</Text> : null}
+              {opt.detalhes?.map((d) => (
+                <Text key={d} style={list.descricao}>
+                  {d}
+                </Text>
+              ))}
             </View>
           </Pressable>
         );
@@ -166,6 +188,16 @@ const list = StyleSheet.create({
   },
   radioChecked: { backgroundColor: c.ink },
   text: { flex: 1, gap: 4 },
+  titulo: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
   label: { ...textStyles.mealTitle, color: c.ink },
+  selo: {
+    borderWidth: 2,
+    borderColor: c.ink,
+    borderRadius: theme.radius,
+    backgroundColor: c.ink,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  seloText: { ...textStyles.label, fontSize: 11, color: c.accent },
   descricao: { ...textStyles.line, fontSize: 13, color: c.textMuted },
 });

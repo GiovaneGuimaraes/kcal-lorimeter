@@ -1,4 +1,5 @@
 import {
+  faixaPesoReferencia,
   type Objetivo,
   PesoAlvoKgSchema,
   type ProfileDto,
@@ -7,14 +8,23 @@ import {
 } from "@kcal/shared";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 import { errorMessage } from "../../api/client";
 import { ProfileCoherenceError, updateProfile } from "../../api/profile";
 import { passoAnterior, pesoParaTexto, ritmoOpcoes, temPassoAlvo } from "../../onboarding/passos";
+import {
+  infoRitmos,
+  RITMO_RECOMENDADO,
+  textoEfeitoRitmo,
+  textoRiscoRitmo,
+} from "../../onboarding/ritmos";
 import { irPara, Nota, StepLayout } from "../../onboarding/step-layout";
 import { useProfile } from "../../profile/profile-store";
-import { SegmentedRow } from "../../ui/choice";
+import { todayLocal } from "../../day/dates";
+import { OptionList } from "../../ui/choice";
 import { Button, ErrorMessage, Field } from "../../ui/components";
-import { parseNumber } from "../../ui/format";
+import { formatGrams, parseNumber } from "../../ui/format";
+import { textStyles, theme } from "../../ui/theme";
 
 /**
  * Passo 05 — "ONDE QUER CHEGAR?" (só perder/ganhar; opcional): peso-alvo e ritmo. A coerência
@@ -41,11 +51,44 @@ function AlvoForm({ profile, objetivo }: { profile: ProfileDto; objetivo: Objeti
   const opcoes = ritmoOpcoes(objetivo);
   const [alvo, setAlvo] = useState(pesoParaTexto(profile.pesoAlvoKg));
   const [ritmo, setRitmo] = useState<Ritmo>(
-    opcoes.some((o) => o.value === profile.ritmo) && profile.ritmo ? profile.ritmo : "padrao",
+    opcoes.some((o) => o.value === profile.ritmo) && profile.ritmo
+      ? profile.ritmo
+      : RITMO_RECOMENDADO,
   );
   const [erros, setErros] = useState<{ pesoAlvoKg?: string; ritmo?: string }>({});
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  const faixa = faixaPesoReferencia(profile.alturaCm);
+  // Aviso ao vivo (mesma mensagem do CONTINUAR) quando o alvo digitado fica abaixo da faixa.
+  const alvoNum = parseNumber(alvo);
+  const avisoAlvo = Number.isFinite(alvoNum)
+    ? validarCoerenciaPerfil({
+        objetivo,
+        alturaCm: profile.alturaCm,
+        pesoAtualKg: profile.pesoAtualKg,
+        pesoAlvoKg: alvoNum,
+      }).find((e) => e.campo === "pesoAlvoKg")?.mensagem
+    : undefined;
+  const infos = infoRitmos(
+    objetivo,
+    opcoes.map((o) => o.value),
+    profile,
+    profile.pesoAtualKg,
+    todayLocal(),
+  );
+  const opcoesRitmo = opcoes.map((o) => {
+    const info = infos.find((i) => i.ritmo === o.value);
+    return {
+      value: o.value,
+      label: o.label,
+      descricao: "",
+      selo: o.value === RITMO_RECOMENDADO ? "Recomendado" : undefined,
+      detalhes: [info ? textoEfeitoRitmo(info) : "", textoRiscoRitmo(objetivo, o.value)].filter(
+        Boolean,
+      ),
+    };
+  });
 
   async function continuar() {
     let pesoAlvoKg: number | null = null;
@@ -106,13 +149,19 @@ function AlvoForm({ profile, objetivo }: { profile: ProfileDto; objetivo: Objeti
         label="Peso-alvo (kg)"
         value={alvo}
         onChangeText={setAlvo}
-        error={erros.pesoAlvoKg}
+        error={erros.pesoAlvoKg ?? avisoAlvo}
         keyboardType="decimal-pad"
         editable={!enviando}
       />
-      <SegmentedRow
+      {faixa ? (
+        <Nota
+          texto={`Faixa de referência para a sua altura: ${formatGrams(faixa.minKg)} a ${formatGrams(faixa.maxKg)} kg (IMC de 18,5 a 24,9).`}
+        />
+      ) : null}
+      <Text style={styles.rotulo}>Ritmo</Text>
+      <OptionList
         label="Ritmo"
-        options={opcoes}
+        options={opcoesRitmo}
         value={ritmo}
         onChange={setRitmo}
         disabled={enviando}
@@ -131,3 +180,7 @@ function porCampo(erros: readonly { campo: string; mensagem: string }[]) {
   for (const e of erros) if (!(e.campo in out)) out[e.campo] = e.mensagem;
   return out as { pesoAlvoKg?: string; ritmo?: string };
 }
+
+const styles = StyleSheet.create({
+  rotulo: { ...textStyles.label, color: theme.color.ink },
+});

@@ -108,6 +108,25 @@ export const ProfileCoherenceResponseSchema = z.object({
 });
 export type ProfileCoherenceResponse = z.infer<typeof ProfileCoherenceResponseSchema>;
 
+/** Faixa de referência de IMC (kg/m²): texto de apoio no app e piso do peso-alvo ao perder. */
+export const IMC_FAIXA_MIN = 18.5;
+export const IMC_FAIXA_MAX = 24.9;
+
+/**
+ * Faixa de peso de referência para a altura (IMC 18,5 a 24,9), em kg com 1 casa: o mínimo sobe e o
+ * máximo desce, para a faixa nunca passar dos limites. Altura inválida → `null`. Função pura.
+ */
+export function faixaPesoReferencia(
+  alturaCm: number | null | undefined,
+): { minKg: number; maxKg: number } | null {
+  if (alturaCm == null || !Number.isFinite(alturaCm) || alturaCm <= 0) return null;
+  const m = alturaCm / 100;
+  return {
+    minKg: Math.ceil(IMC_FAIXA_MIN * m * m * 10 - 1e-9) / 10,
+    maxKg: Math.floor(IMC_FAIXA_MAX * m * m * 10 + 1e-9) / 10,
+  };
+}
+
 /**
  * Coerência entre campos do perfil já mesclado (depende de dado salvo, por isso não é refine do
  * schema). Campos nulos/ausentes são ignorados. Função pura.
@@ -130,7 +149,7 @@ export function validarCoerenciaPerfil(p: {
     }
     if (alturaCm != null) {
       const m = alturaCm / 100;
-      if (pesoAlvoKg < 18.5 * m * m - 1e-9) {
+      if (pesoAlvoKg < IMC_FAIXA_MIN * m * m - 1e-9) {
         erros.push({
           campo: "pesoAlvoKg",
           mensagem: "Esse peso fica abaixo da faixa saudável para a sua altura.",

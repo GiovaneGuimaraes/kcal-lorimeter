@@ -12,5 +12,6 @@ module.exports = {
   moduleNameMapper: {
     "^@kcal/shared$": "<rootDir>/../shared/src/index.ts",
     "^@kcal/nutrition-core$": "<rootDir>/../nutrition-core/src/index.ts",
+    "^@kcal/energy-core$": "<rootDir>/../energy-core/src/index.ts",
   },
 };

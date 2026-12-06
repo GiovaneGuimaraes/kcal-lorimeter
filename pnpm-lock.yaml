@@ -149,6 +149,9 @@ importers:
       '@expo-google-fonts/ibm-plex-mono':
         specifier: ^0.4.1
         version: 0.4.1
+      '@kcal/energy-core':
+        specifier: workspace:*
+        version: link:../energy-core
       '@kcal/nutrition-core':
         specifier: workspace:*
         version: link:../nutrition-core
