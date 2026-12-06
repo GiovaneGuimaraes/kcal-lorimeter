@@ -8,7 +8,7 @@ import { Nota } from "./step-layout";
 import { medidasSilhueta, rotuloFaixa, SILHUETA_VIEWBOX, TIPOS_CORPO } from "./silhuetas";
 
 const c = theme.color;
-const TRACO = 2.6;
+const TRACO = 3;
 
 export const TEXTO_POR_QUE_COMPOSICAO =
   "Ajuda a estimar melhor o seu gasto: músculo e gordura pesam diferente. É opcional, e é uma estimativa.";
@@ -22,7 +22,7 @@ export const TEXTO_PRIORIDADE_GORDURA =
 export function SilhuetaCorpo({
   tipo,
   sexo,
-  altura = 96,
+  altura = 120,
 }: {
   tipo: number;
   sexo: SexoCalculo;
@@ -148,18 +148,18 @@ export function ComposicaoCorporal({
             </Pressable>
           );
         })}
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityLabel="Não sei"
+          accessibilityState={{ checked: tipo == null, disabled: !!disabled }}
+          disabled={disabled}
+          onPress={() => onTipo(null)}
+          style={[styles.naoSei, tipo == null && styles.celulaMarcada]}
+        >
+          <View style={[styles.radio, tipo == null && styles.radioMarcado]} />
+          <Text style={styles.naoSeiText}>Não sei / pular</Text>
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="radio"
-        accessibilityLabel="Não sei"
-        accessibilityState={{ checked: tipo == null, disabled: !!disabled }}
-        disabled={disabled}
-        onPress={() => onTipo(null)}
-        style={[styles.naoSei, tipo == null && styles.celulaMarcada]}
-      >
-        <View style={[styles.radio, tipo == null && styles.radioMarcado]} />
-        <Text style={styles.naoSeiText}>Não sei / pular</Text>
-      </Pressable>
       <Field
         label="Sei meu percentual de gordura (%)"
         value={gordura}
@@ -191,6 +191,7 @@ const styles = StyleSheet.create({
   celulaMarcada: { backgroundColor: c.accent },
   faixa: { ...textStyles.line, fontSize: 12, color: c.ink },
   naoSei: {
+    width: "100%",
     minHeight: theme.touch,
     flexDirection: "row",
     alignItems: "center",

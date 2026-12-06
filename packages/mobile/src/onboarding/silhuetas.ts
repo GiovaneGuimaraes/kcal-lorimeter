@@ -21,7 +21,7 @@ export const SILHUETA_VIEWBOX = { largura: 60, altura: 112 } as const;
 
 const MASCULINO: readonly MedidasSilhueta[] = [
   { ombros: 30, cintura: 17, quadril: 19, braco: 3.2 },
-  { ombros: 38, cintura: 19, quadril: 20, braco: 6.4 },
+  { ombros: 40, cintura: 19, quadril: 20, braco: 8 },
   { ombros: 33, cintura: 22, quadril: 22, braco: 3.6 },
   { ombros: 34, cintura: 28, quadril: 26, braco: 4 },
   { ombros: 36, cintura: 34, quadril: 31, braco: 4.4 },
@@ -30,7 +30,7 @@ const MASCULINO: readonly MedidasSilhueta[] = [
 
 const FEMININO: readonly MedidasSilhueta[] = [
   { ombros: 26, cintura: 15, quadril: 19, braco: 3 },
-  { ombros: 31, cintura: 16, quadril: 21, braco: 5.6 },
+  { ombros: 33, cintura: 16, quadril: 21, braco: 7 },
   { ombros: 28, cintura: 19, quadril: 24, braco: 3.4 },
   { ombros: 29, cintura: 24, quadril: 28, braco: 3.8 },
   { ombros: 31, cintura: 30, quadril: 33, braco: 4.2 },

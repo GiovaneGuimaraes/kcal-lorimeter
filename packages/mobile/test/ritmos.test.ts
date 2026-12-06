@@ -74,6 +74,20 @@ describe("infoRitmos", () => {
     }
   });
 
+  it("com % de gordura no perfil usa Katch-McArdle (gasto maior) como a meta do servidor", () => {
+    const perfil = {
+      ...PERDER,
+      sexoCalculo: "masculino",
+      alturaCm: 180,
+      atividade: "moderado",
+    } as const;
+    const [sem] = infoRitmos("ganhar", ["padrao"], perfil, 95, HOJE);
+    const [com] = infoRitmos("ganhar", ["padrao"], { ...perfil, gorduraPct: 12 }, 95, HOJE);
+    // +10% de ~3372 kcal (Katch) em vez de ~2992 (Mifflin): ≈ +337 kcal/dia ≈ 0,3 kg/semana.
+    expect(com?.kgSemana).toBeGreaterThan(sem?.kgSemana ?? 0);
+    expect(com?.kgSemana).toBeCloseTo((337 * 7) / 7700, 1);
+  });
+
   it("sem dados para o gasto: usa a tabela nominal e não inventa kg", () => {
     const infos = infoRitmos("perder", R3, { alturaCm: 165 }, 70, HOJE);
     expect(infos.map((i) => i.ajustePct)).toEqual([-10, -15, -20]);
