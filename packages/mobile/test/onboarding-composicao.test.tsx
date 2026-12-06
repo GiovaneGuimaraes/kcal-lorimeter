@@ -2,6 +2,7 @@ import type { ProfileDto } from "@kcal/shared";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import VoceScreen from "../src/app/onboarding/voce";
+import { TEXTO_SEXO_TROCADO } from "../src/onboarding/composicao";
 import { jsonResponse } from "./helpers";
 import { apiOnboarding, corpos, renderPasso } from "./onboarding-helpers";
 import { PERFIL_VAZIO } from "./profile-fixtures";
@@ -141,5 +142,67 @@ describe("Passo 03 — composição corporal (opcional)", () => {
       await screen.findByText("O percentual de gordura deve ser de pelo menos 3%"),
     ).toBeOnTheScreen();
     expect(corpos(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+  });
+});
+
+describe("trocar o sexo depois de escolher a silhueta", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("passo 3: desmarca a silhueta, avisa, mantém o percentual e não manda tipoCorpo", async () => {
+    const fetchMock = api(BASE);
+    await renderPasso(<VoceScreen />, "Sobre você.");
+    const user = userEvent.setup();
+
+    await preencherData(user);
+    await user.press(screen.getByRole("radio", { name: "Masculino" }));
+    await user.press(screen.getByRole("radio", { name: "Silhueta 2" }));
+    await user.type(screen.getByLabelText("Sei meu percentual de gordura (%)"), "14");
+    expect(screen.queryByText(TEXTO_SEXO_TROCADO)).toBeNull();
+
+    await user.press(screen.getByRole("radio", { name: "Feminino" }));
+
+    expect(screen.getByText(TEXTO_SEXO_TROCADO)).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Não sei", checked: true })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Sei meu percentual de gordura (%)").props.value).toBe("14");
+    // Escolher de novo some com o aviso.
+    await user.press(screen.getByRole("radio", { name: "Silhueta 3" }));
+    expect(screen.queryByText(TEXTO_SEXO_TROCADO)).toBeNull();
+    await user.press(screen.getByRole("radio", { name: "Não sei" }));
+    await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/onboarding/rotina"));
+    const [body] = corpos(fetchMock, "PATCH", "/profile") as Record<string, unknown>[];
+    expect(body).toMatchObject({ sexoCalculo: "feminino", gorduraPct: 14 });
+    expect(body).not.toHaveProperty("tipoCorpo");
+  });
+
+  it("sem silhueta escolhida, trocar o sexo não mostra aviso nenhum", async () => {
+    api(BASE);
+    await renderPasso(<VoceScreen />, "Sobre você.");
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("radio", { name: "Masculino" }));
+    await user.press(screen.getByRole("radio", { name: "Feminino" }));
+    expect(screen.queryByText(TEXTO_SEXO_TROCADO)).toBeNull();
+  });
+
+  it("voltar com silhueta salva e trocar o sexo: limpa no PATCH (null) e avisa", async () => {
+    const fetchMock = api({
+      ...BASE,
+      nascimento: "1990-03-05",
+      sexoCalculo: "masculino",
+      tipoCorpo: 3,
+    });
+    await renderPasso(<VoceScreen />, "Sobre você.");
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("radio", { name: "Prefiro não dizer" }));
+    expect(screen.getByText(TEXTO_SEXO_TROCADO)).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/onboarding/rotina"));
+    expect(corpos(fetchMock, "PATCH", "/profile")).toEqual([
+      { sexoCalculo: "nao_informado", tipoCorpo: null },
+    ]);
   });
 });

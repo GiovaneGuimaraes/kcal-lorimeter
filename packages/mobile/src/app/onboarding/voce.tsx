@@ -39,6 +39,7 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
   const [gordura, setGordura] = useState(
     profile.gorduraPct == null ? "" : String(profile.gorduraPct).replace(".", ","),
   );
+  const [silhuetaDesmarcada, setSilhuetaDesmarcada] = useState(false);
   const [erroGordura, setErroGordura] = useState<string | undefined>();
   const [erroData, setErroData] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -50,6 +51,15 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
       : !sexo
         ? "Escolha o sexo para o cálculo"
         : undefined;
+
+  /** Trocar o sexo muda a faixa de cada silhueta: desmarca a escolha (o percentual digitado fica). */
+  function trocarSexo(novo: SexoCalculo) {
+    if (sexo && novo !== sexo && tipo != null) {
+      setTipo(null);
+      setSilhuetaDesmarcada(true);
+    }
+    setSexo(novo);
+  }
 
   async function continuar() {
     if (!sexo) return;
@@ -146,7 +156,7 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
         label="Sexo para o cálculo"
         options={SEXO_OPCOES}
         value={sexo}
-        onChange={setSexo}
+        onChange={trocarSexo}
         disabled={enviando}
       />
       <Nota texto={TEXTO_SEXO} />
@@ -154,7 +164,11 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
         <ComposicaoCorporal
           sexo={sexo}
           tipo={tipo}
-          onTipo={setTipo}
+          onTipo={(t) => {
+            setTipo(t);
+            setSilhuetaDesmarcada(false);
+          }}
+          silhuetaDesmarcada={silhuetaDesmarcada}
           gordura={gordura}
           onGordura={setGordura}
           erroGordura={erroGordura}

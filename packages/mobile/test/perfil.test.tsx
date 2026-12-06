@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Text } from "react-native";
 import PerfilScreen, { AVISO_ESTIMATIVA } from "../src/app/perfil";
 import { SessionProvider } from "../src/auth/session";
+import { TEXTO_SEXO_TROCADO } from "../src/onboarding/composicao";
 import { todayLocal } from "../src/day/dates";
 import { ProfileProvider } from "../src/profile/profile-store";
 import { ReviewProvider, useReview } from "../src/voice/review-store";
@@ -134,6 +135,29 @@ describe("PerfilScreen", () => {
     expect(JSON.parse(String((init2 as RequestInit).body))).toEqual({
       tipoCorpo: null,
       gorduraPct: null,
+    });
+  });
+
+  it("trocar o sexo com silhueta salva: desmarca, avisa, mantém o percentual e manda tipoCorpo: null", async () => {
+    const fetchMock = api({
+      perfil: { ...PERFIL_CONCLUIDO, sexoCalculo: "masculino", tipoCorpo: 3, gorduraPct: 17.5 },
+    });
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    expect(screen.getByRole("radio", { name: "Silhueta 3", checked: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "Feminino" }));
+
+    expect(screen.getByText(TEXTO_SEXO_TROCADO)).toBeOnTheScreen();
+    expect(screen.getByRole("radio", { name: "Não sei", checked: true })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Sei meu percentual de gordura (%)").props.value).toBe("17,5");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
+    const [, init] = chamadas(fetchMock, "PATCH", "/profile")[0] ?? [];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      sexoCalculo: "feminino",
+      tipoCorpo: null,
     });
   });
 

@@ -12,6 +12,8 @@ const TRACO = 3;
 
 export const TEXTO_POR_QUE_COMPOSICAO =
   "Ajuda a estimar melhor o seu gasto: músculo e gordura pesam diferente. É opcional, e é uma estimativa.";
+export const TEXTO_SEXO_TROCADO =
+  "Você trocou o sexo para o cálculo: as faixas das silhuetas mudam, então desmarcamos a silhueta. Escolha de novo, se quiser.";
 export const TEXTO_PRIORIDADE_GORDURA =
   "Se você informar o percentual, ele vale mais que a figura.";
 
@@ -105,6 +107,8 @@ type ComposicaoProps = {
   gordura: string;
   onGordura(texto: string): void;
   erroGordura?: string | undefined;
+  /** A silhueta foi desmarcada porque o sexo mudou: avisa na tela. */
+  silhuetaDesmarcada?: boolean | undefined;
   disabled?: boolean | undefined;
 };
 
@@ -121,6 +125,7 @@ export function ComposicaoCorporal({
   gordura,
   onGordura,
   erroGordura,
+  silhuetaDesmarcada,
   disabled,
 }: ComposicaoProps) {
   return (
@@ -129,6 +134,7 @@ export function ComposicaoCorporal({
         Composição corporal (opcional)
       </Text>
       <Nota texto={TEXTO_POR_QUE_COMPOSICAO} />
+      {silhuetaDesmarcada ? <Nota texto={TEXTO_SEXO_TROCADO} /> : null}
       <View accessibilityRole="radiogroup" accessibilityLabel="Silhueta" style={styles.grade}>
         {TIPOS_CORPO.map((t) => {
           const marcado = tipo === t;

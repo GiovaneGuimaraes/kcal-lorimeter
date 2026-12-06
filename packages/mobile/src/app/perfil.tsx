@@ -137,6 +137,7 @@ export default function PerfilScreen() {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [silhuetaDesmarcada, setSilhuetaDesmarcada] = useState(false);
 
   const [pesoTexto, setPesoTexto] = useState(kgTexto(profile?.pesoAtualKg ?? null));
   const [pesando, setPesando] = useState(false);
@@ -185,7 +186,23 @@ export default function PerfilScreen() {
   }
 
   function mudar<K extends keyof Rascunho>(campo: K, valor: Rascunho[K]) {
-    setRascunho((r) => (r ? { ...r, [campo]: valor } : r));
+    setRascunho((r) => {
+      if (!r) return r;
+      // Trocar o sexo muda a faixa de cada silhueta: desmarca a escolha (o percentual digitado fica).
+      if (
+        campo === "sexoCalculo" &&
+        r.sexoCalculo &&
+        valor !== r.sexoCalculo &&
+        r.tipoCorpo != null
+      ) {
+        return { ...r, sexoCalculo: valor as Rascunho["sexoCalculo"], tipoCorpo: null };
+      }
+      return { ...r, [campo]: valor };
+    });
+    if (campo === "sexoCalculo" && rascunho?.sexoCalculo && valor !== rascunho.sexoCalculo) {
+      if (rascunho.tipoCorpo != null) setSilhuetaDesmarcada(true);
+    }
+    if (campo === "tipoCorpo") setSilhuetaDesmarcada(false);
     setAviso(null);
   }
 
@@ -371,6 +388,7 @@ export default function PerfilScreen() {
                 gordura={rascunho.gorduraPct}
                 onGordura={(t) => mudar("gorduraPct", t)}
                 erroGordura={erros.gorduraPct ?? erros.tipoCorpo}
+                silhuetaDesmarcada={silhuetaDesmarcada}
                 disabled={ocupado}
               />
             ) : null}
