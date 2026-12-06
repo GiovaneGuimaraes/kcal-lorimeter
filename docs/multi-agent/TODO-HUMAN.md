@@ -113,6 +113,11 @@
 
 ## Resolvidos
 
+### [2026-12-06] H-022 — Composição corporal no onboarding (tipo de corpo + % de gordura)
+- **Origem**: dono, ao validar os prints do onboarding. O spike (H-018) tinha deixado % de gordura fora da v1.
+- **Decisão do humano (2026-12-06)**: **incluir**. A silhueta que estica com peso e altura foi descartada (peso e altura não dizem a composição). No lugar: 6 silhuetas por faixa de gordura (por sexo; ao menos uma musculosa), "não sei / pular" e campo opcional de % de gordura (3–60%, vale mais que a silhueta). Com composição: TMB Katch-McArdle e proteína por massa magra; sem: como antes. Pisos e déficit máximo não mudam. Aplicado em `docs/ONBOARDING.md` § 2.4 e `docs/PRODUTO.md` (F9).
+- **Pendente para o humano (opcional)**: revisar as faixas por silhueta e os g/kg de massa magra (2,2/2,0) com um nutricionista; estão documentadas em § 2.4 como estimativa.
+
 ### [2026-11-29] H-015 a H-021 — Onboarding (spike `docs/ONBOARDING.md`)
 - **Origem**: orquestrador (spike de onboarding). **Bloqueavam**: T-026 a T-038.
 - **Resposta do humano (2026-11-29)**: aprovou todas as recomendações do spike:

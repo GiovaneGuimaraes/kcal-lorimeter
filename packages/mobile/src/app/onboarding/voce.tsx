@@ -10,6 +10,8 @@ import {
   SEXO_OPCOES,
   TEXTO_SEXO,
 } from "../../onboarding/passos";
+import { ComposicaoCorporal } from "../../onboarding/composicao";
+import { lerGorduraPct } from "../../onboarding/silhuetas";
 import { irPara, Nota, StepLayout } from "../../onboarding/step-layout";
 import { useProfile } from "../../profile/profile-store";
 import { SegmentedRow } from "../../ui/choice";
@@ -17,7 +19,8 @@ import { Button, ErrorMessage, Field } from "../../ui/components";
 
 /**
  * Passo 03 — "SOBRE VOCÊ.": nascimento em 3 campos (DIA · MÊS · ANO, sem date picker) validado pelo
- * `NascimentoSchema` (data real, idade 13–110) e o sexo para o cálculo (3 opções, H-017).
+ * `NascimentoSchema` (data real, idade 13–110), o sexo para o cálculo (3 opções, H-017) e, depois do
+ * sexo (as faixas de gordura dependem dele), a composição corporal opcional (silhuetas + percentual).
  */
 export default function VoceScreen() {
   const { profile } = useProfile();
@@ -32,6 +35,11 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
   const [mes, setMes] = useState(inicial.mes);
   const [ano, setAno] = useState(inicial.ano);
   const [sexo, setSexo] = useState<SexoCalculo | null>(profile.sexoCalculo);
+  const [tipo, setTipo] = useState<number | null>(profile.tipoCorpo);
+  const [gordura, setGordura] = useState(
+    profile.gorduraPct == null ? "" : String(profile.gorduraPct).replace(".", ","),
+  );
+  const [erroGordura, setErroGordura] = useState<string | undefined>();
   const [erroData, setErroData] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -51,11 +59,28 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
       setErroData(parsed.success ? "Data de nascimento inválida" : dataMensagem(parsed));
       return;
     }
+    const g = lerGorduraPct(gordura);
+    if ("erro" in g) {
+      setErroGordura(g.erro);
+      return;
+    }
+    setErroGordura(undefined);
     setErroData(null);
     setErro(null);
     setEnviando(true);
     try {
-      setProfile(await updateProfile({ nascimento: parsed.data, sexoCalculo: sexo }, profile));
+      setProfile(
+        await updateProfile(
+          {
+            nascimento: parsed.data,
+            sexoCalculo: sexo,
+            // Opcionais: vazio limpa o que já existia (e é omitido se nada mudou).
+            tipoCorpo: tipo,
+            gorduraPct: g.vazio ? null : g.valor,
+          },
+          profile,
+        ),
+      );
       setEnviando(false);
       irPara("rotina");
     } catch (err) {
@@ -125,6 +150,17 @@ function VoceForm({ profile }: { profile: ProfileDto }) {
         disabled={enviando}
       />
       <Nota texto={TEXTO_SEXO} />
+      {sexo ? (
+        <ComposicaoCorporal
+          sexo={sexo}
+          tipo={tipo}
+          onTipo={setTipo}
+          gordura={gordura}
+          onGordura={setGordura}
+          erroGordura={erroGordura}
+          disabled={enviando}
+        />
+      ) : null}
       <ErrorMessage>{erro}</ErrorMessage>
     </StepLayout>
   );

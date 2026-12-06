@@ -107,6 +107,50 @@ describe("PerfilScreen", () => {
     expect(await screen.findByText("Dados salvos.")).toBeOnTheScreen();
   });
 
+  it("composição corporal opcional: escolher silhueta e percentual manda só esses campos; NÃO SEI limpa", async () => {
+    const fetchMock = api();
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    // Quem já tinha concluído não é obrigado a responder: nada marcado, "Não sei" por padrão.
+    expect(screen.getByRole("radio", { name: "Não sei", checked: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "Silhueta 3" }));
+    await user.type(screen.getByLabelText("Sei meu percentual de gordura (%)"), "17,5");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(1));
+    const [, init] = chamadas(fetchMock, "PATCH", "/profile")[0] ?? [];
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      tipoCorpo: 3,
+      gorduraPct: 17.5,
+    });
+    expect(await screen.findByText("Dados salvos.")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("radio", { name: "Não sei" }));
+    await user.clear(screen.getByLabelText("Sei meu percentual de gordura (%)"));
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+    await waitFor(() => expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(2));
+    const [, init2] = chamadas(fetchMock, "PATCH", "/profile")[1] ?? [];
+    expect(JSON.parse(String((init2 as RequestInit).body))).toEqual({
+      tipoCorpo: null,
+      gorduraPct: null,
+    });
+  });
+
+  it("percentual inválido no perfil: mensagem no campo e nenhum PATCH", async () => {
+    const fetchMock = api();
+    await renderPerfil();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Sei meu percentual de gordura (%)"), "75");
+    await user.press(screen.getByRole("button", { name: "Salvar dados" }));
+
+    expect(
+      await screen.findByText("O percentual de gordura deve ser de no máximo 60%"),
+    ).toBeOnTheScreen();
+    expect(chamadas(fetchMock, "PATCH", "/profile")).toHaveLength(0);
+  });
+
   it("sem alteração não chama a API", async () => {
     const fetchMock = api();
     await renderPerfil();

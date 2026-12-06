@@ -67,7 +67,9 @@ Se preferir não dizer, usamos a média." (decisão H-017).
 | **Peso-alvo** | referência de progresso no painel/perfil | 30–300 kg; coerente com o objetivo (perder → menor que o atual; ganhar → maior); **IMC do alvo ≥ 18,5** quando o objetivo é perder (H-018). Mensagem neutra: "Esse peso fica abaixo da faixa saudável para a sua altura." |
 | **Ritmo** | tamanho do ajuste | `lento` / `padrao` (default) / `rapido` só para perder; `lento` / `padrao` para ganhar; ausente em manter/acompanhar |
 
-**Fora da v1**: % de gordura (Katch-McArdle), circunferências, condição médica, gestação/lactação
+**Composição corporal (decisão do dono, 2026-12-06 — antes estava fora da v1)**: tipo de corpo (silhueta 1–6) e/ou % de gordura, ambos opcionais (§ 2.4).
+
+**Fora da v1**: circunferências, condição médica, gestação/lactação
 (tratadas só como aviso no texto, § 6), passos/wearable.
 
 Nome já existe em `users.nome` — não pergunta de novo.
@@ -123,6 +125,28 @@ Casos de teste obrigatórios (valores conferidos à mão):
 | Piso / sem déficit seguro | fem, 60 a, 150 cm, 45 kg, sedentária, perder rápido | TMB 926,5 · gasto 1111,8 · piso 1200 ≥ gasto → **1110 kcal (manutenção)**, `semDeficitSeguro` |
 | IMC alto | 120 kg, 170 cm, perder | pesoRef = 72,25 → P 130 g (não 216 g) |
 | Bordas | idade 17 → indisponível; aniversário hoje/amanhã; 29/02; peso 30/300; arredondamento .5 | — |
+
+### 2.4 Composição corporal (decisão do dono, 2026-12-06)
+
+Motivo: peso e altura não dizem a composição (a pessoa pode pesar mais por ser forte). A pessoa pode **escolher** a silhueta que mais se parece com a dela e/ou **informar o % de gordura**.
+
+- **Dados** (opcionais, `user_profiles.tipo_corpo` 1–6 e `gordura_pct` 3–60, migração `0002_composicao` idempotente com ADD COLUMN): quem já fez o onboarding não é obrigado a responder; aparece como campo opcional em `/perfil`. Dado de saúde: fora dos logs.
+- **Tela**: no passo 3, só **depois** de o sexo estar escolhido (as faixas dependem dele). 6 silhuetas estilo Cartaz (SVG, traço preto, sem rosto, sem gênero na legenda), cada uma com a faixa de gordura em número ("6–10%"), sem rótulos como magro/gordo/ideal, sem cor de alerta; a silhueta 2 é claramente musculosa/atlética. "Prefiro não dizer" usa figuras neutras e faixas médias. Sempre com saída: **"NÃO SEI / PULAR"** (marcado por padrão; segue o cálculo por peso e altura) e o campo **"SEI MEU PERCENTUAL DE GORDURA (%)"** (3 a 60), que **vale mais que a figura**. Linha de porquê: "Ajuda a estimar melhor o seu gasto: músculo e gordura pesam diferente. É opcional, e é uma estimativa."
+- **Faixas por silhueta** (`FAIXAS_GORDURA_PCT`; % de gordura): fonte: categorias de composição corporal do **American Council on Exercise (ACE)** — masculino: atleta 6–13, fitness 14–17, médio 18–24, acima 25+; feminino: atleta 14–20, fitness 21–24, médio 25–31, acima 32+ — subdivididas em 6 degraus e estendidas até 36% (M) / 44% (F). É uma estimativa visual, não uma medida.
+
+  | Silhueta | Masculino | Feminino | Prefiro não dizer (média) |
+  |---|---|---|---|
+  | 1 | 6–10 | 14–18 | 10–14 |
+  | 2 (atlética) | 10–14 | 18–22 | 14–18 |
+  | 3 | 14–18 | 22–26 | 18–22 |
+  | 4 | 18–24 | 26–32 | 22–28 |
+  | 5 | 24–30 | 32–38 | 28–34 |
+  | 6 | 30–36 | 38–44 | 34–40 |
+
+- **Uso no cálculo** (`energy-core`, funções puras): `gorduraEstimada` → % informado (3–60), senão o **ponto médio** da faixa da silhueta para o sexo, senão nada. Com % de gordura: `massaMagra = peso × (1 − %/100)` e **TMB Katch-McArdle = 370 + 21,6 × massa magra (kg)**; sem composição, **Mifflin-St Jeor** como antes. Fator de atividade, ajuste por objetivo/ritmo, **pisos de kcal (max(TMB, 1200/1500/1350)) e déficit máximo de 20% não mudam**.
+- **Proteína com massa magra conhecida**: o peso de referência (`min(peso, peso no IMC 25)`) penaliza quem é musculoso (95 kg a 12% daria o peso de IMC 25, 81 kg). Com composição, a proteína passa a ser **g/kg de massa magra** — 2,2 (perder/ganhar) e 2,0 (manter/acompanhar), equivalentes aos 1,8/1,6 g/kg para uma fração magra típica de ~0,8 — **limitada a 2,0 g/kg do peso total** (teto de segurança). A gordura segue 25% das kcal com mínimo 0,6 g/kg do peso de referência; o carboidrato completa.
+- **Caso conferido à mão** (masc, 30 a, 180 cm, 95 kg, moderado, manter): sem composição TMB 1930 → 2990 kcal, P 130 g; com 12%: massa magra 83,6 kg, TMB 2175,76 → gasto 3372,43 → **3370 kcal**, P 167 · G 94 · C 464.
+- **"COMO CALCULAMOS"** diz qual fórmula foi usada (Katch-McArdle com o % e a origem — informado ou estimado pela silhueta — e a massa magra; ou Mifflin-St Jeor) e que a silhueta é uma estimativa.
 
 ### 2.3 Convivência com a meta editável que já existe
 
@@ -181,7 +205,7 @@ com motivo, ex. "INFORME A ALTURA" — usa o `disabledReason` que já existe).
 |---|---|---|
 | 1 | **O QUE VOCÊ QUER?** | `OptionList` (componente novo: lista vertical de rádios de largura total, borda 3, marcada em `accent`, rótulo display + linha mono de explicação) com os 4 objetivos. Link secundário "PULAR POR AGORA". |
 | 2 | **SEU CORPO.** | `Field` "PESO (KG)" (decimal) e "ALTURA (CM)" (inteiro). |
-| 3 | **SOBRE VOCÊ.** | Nascimento em 3 `Field` (DIA · MÊS · ANO) + `SegmentedRow` "SEXO PARA O CÁLCULO" (3 opções) + hint. |
+| 3 | **SOBRE VOCÊ.** | Nascimento em 3 `Field` (DIA · MÊS · ANO) + `SegmentedRow` "SEXO PARA O CÁLCULO" (3 opções) + hint; **depois do sexo**, "COMPOSIÇÃO CORPORAL (OPCIONAL)" (§ 2.4). |
 | 4 | **SUA ROTINA.** | `OptionList` com 5 níveis e descrição concreta ("Sentado quase o dia todo, sem treino" … "Treino pesado quase todo dia ou trabalho braçal"). |
 | 5 | **ONDE QUER CHEGAR?** *(só perder/ganhar; opcional)* | `Field` "PESO-ALVO (KG)" (com a faixa de referência da altura) + `OptionList` "RITMO" com selo, efeito e contrapartida de cada opção (§ 4.1). Botão "PULAR". |
 | 6 | **SUA META.** | Bloco herói amarelo com kcal sugeridas (número display 108), grade de macros igual à do painel, link "COMO CALCULAMOS" (expande TMB, fator, ajuste, piso), aviso fixo (§ 6). Botões: "USAR ESTA META" (primário) · "AJUSTAR" (abre os 4 `Field` preenchidos). Se `semDeficitSeguro`/`pisoAplicado`: linha mono neutra explicando. Se idade < 18: sem sugestão, só os 4 campos manuais. |

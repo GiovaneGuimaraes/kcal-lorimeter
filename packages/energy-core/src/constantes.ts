@@ -73,3 +73,61 @@ export const CAMPOS_PERFIL: readonly CampoPerfil[] = [
   "sexoCalculo",
   "atividade",
 ];
+
+/** Percentual de gordura aceito (informado pela pessoa), inclusivo. */
+export const GORDURA_PCT_MIN = 3;
+export const GORDURA_PCT_MAX = 60;
+
+/**
+ * Faixas de % de gordura de cada silhueta (1 a 6), por sexo. Referência: categorias de composição
+ * corporal do American Council on Exercise (ACE) — masculino: atleta 6–13, fitness 14–17, médio
+ * 18–24, acima 25+; feminino: atleta 14–20, fitness 21–24, médio 25–31, acima 32+ — subdivididas em
+ * 6 degraus de ~4 a 6 pontos e estendidas até 36% (M) e 44% (F). É uma **estimativa visual**, não uma
+ * medida. `nao_informado` usa a média das duas.
+ */
+export const FAIXAS_GORDURA_PCT: Readonly<
+  Record<SexoCalculo, readonly (readonly [number, number])[]>
+> = {
+  masculino: [
+    [6, 10],
+    [10, 14],
+    [14, 18],
+    [18, 24],
+    [24, 30],
+    [30, 36],
+  ],
+  feminino: [
+    [14, 18],
+    [18, 22],
+    [22, 26],
+    [26, 32],
+    [32, 38],
+    [38, 44],
+  ],
+  nao_informado: [
+    [10, 14],
+    [14, 18],
+    [18, 22],
+    [22, 28],
+    [28, 34],
+    [34, 40],
+  ],
+};
+
+/**
+ * Proteína por kg de massa magra (quando o % de gordura é conhecido): equivale ao g/kg do peso de
+ * referência dividido por ~0,82 (perder/ganhar) e ~0,8 (manter/acompanhar), a fração magra típica.
+ */
+export const PROTEINA_G_POR_KG_MAGRA: Readonly<Record<Objetivo, number>> = {
+  perder: 2.2,
+  ganhar: 2.2,
+  manter: 2,
+  acompanhar: 2,
+};
+
+/** Teto de segurança da proteína com massa magra conhecida, em g por kg do peso total. */
+export const PROTEINA_TETO_G_POR_KG_TOTAL = 2;
+
+/** Katch-McArdle: TMB = 370 + 21,6 × massa magra (kg). */
+export const KATCH_BASE = 370;
+export const KATCH_POR_KG_MAGRO = 21.6;

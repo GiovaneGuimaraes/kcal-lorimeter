@@ -19,7 +19,7 @@ const chave = (e: ErroPerfil) => `${e.campo}\u0000${e.mensagem}`;
 
 /**
  * Upsert parcial do perfil. Campo ausente (`undefined`) mantém o salvo; `null` explícito só limpa
- * `pesoAlvoKg` e `ritmo`.
+ * `pesoAlvoKg`, `ritmo`, `tipoCorpo` e `gorduraPct`.
  *
  * Coerência: `validarCoerenciaPerfil` roda sobre o perfil SALVO e sobre o MESCLADO, os dois com o
  * mesmo peso atual (última pesagem). Um erro do mesclado bloqueia (lança `ProfileValidationError`,
@@ -53,6 +53,8 @@ export function updateProfile(
       atividade: input.atividade ?? atual?.atividade ?? null,
       pesoAlvoKg: input.pesoAlvoKg !== undefined ? input.pesoAlvoKg : (atual?.pesoAlvoKg ?? null),
       ritmo: input.ritmo !== undefined ? input.ritmo : (atual?.ritmo ?? null),
+      tipoCorpo: input.tipoCorpo !== undefined ? input.tipoCorpo : (atual?.tipoCorpo ?? null),
+      gorduraPct: input.gorduraPct !== undefined ? input.gorduraPct : (atual?.gorduraPct ?? null),
     };
 
     const antes = new Set(

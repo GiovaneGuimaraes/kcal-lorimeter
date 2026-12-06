@@ -21,6 +21,19 @@ export const RitmoSchema = z.enum(["lento", "padrao", "rapido"], {
 });
 export type Ritmo = z.infer<typeof RitmoSchema>;
 
+/** Silhueta escolhida (1 a 6, da faixa de gordura mais baixa à mais alta; a faixa depende do sexo). */
+export const TipoCorpoSchema = z
+  .number({ error: "Tipo de corpo inválido" })
+  .int({ error: "Tipo de corpo inválido" })
+  .min(1, { error: "Tipo de corpo inválido" })
+  .max(6, { error: "Tipo de corpo inválido" });
+
+/** Percentual de gordura informado pela pessoa, 3–60 (estimativa dela; aceita decimal). */
+export const GorduraPctSchema = z
+  .number({ error: "Percentual de gordura inválido" })
+  .min(3, { error: "O percentual de gordura deve ser de pelo menos 3%" })
+  .max(60, { error: "O percentual de gordura deve ser de no máximo 60%" });
+
 export const CampoPerfilSchema = z.enum(
   ["objetivo", "pesoKg", "alturaCm", "nascimento", "sexoCalculo", "atividade"],
   { error: "Campo de perfil inválido" },
@@ -76,6 +89,8 @@ export const ProfileDtoSchema = z.object({
   atividade: AtividadeSchema.nullable(),
   pesoAlvoKg: z.number().nullable(),
   ritmo: RitmoSchema.nullable(),
+  tipoCorpo: z.number().nullable(),
+  gorduraPct: z.number().nullable(),
   pesoAtualKg: z.number().nullable(),
   onboardingConcluidoEm: z.string().nullable(),
   onboardingPuladoEm: z.string().nullable(),
@@ -92,6 +107,8 @@ export const UpdateProfileSchema = z
     atividade: AtividadeSchema,
     pesoAlvoKg: PesoAlvoKgSchema.nullable(),
     ritmo: RitmoSchema.nullable(),
+    tipoCorpo: TipoCorpoSchema.nullable(),
+    gorduraPct: GorduraPctSchema.nullable(),
   })
   .partial()
   .strict()
@@ -243,5 +260,9 @@ export const SugestaoMetaDtoSchema = z.object({
   semDeficitSeguro: z.boolean(),
   carboBaixo: z.boolean(),
   pesoReferenciaKg: z.number(),
+  formulaTmb: z.enum(["mifflin", "katch"]),
+  gorduraPct: z.number().nullable(),
+  fonteGordura: z.enum(["informado", "silhueta"]).nullable(),
+  massaMagraKg: z.number().nullable(),
 });
 export type SugestaoMetaDto = z.infer<typeof SugestaoMetaDtoSchema>;

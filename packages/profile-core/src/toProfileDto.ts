@@ -13,6 +13,8 @@ export function toProfileDto(row: ProfileRow | undefined, pesoAtualKg: number | 
     atividade: row?.atividade ?? null,
     pesoAlvoKg: row?.pesoAlvoKg ?? null,
     ritmo: row?.ritmo ?? null,
+    tipoCorpo: row?.tipoCorpo ?? null,
+    gorduraPct: row?.gorduraPct ?? null,
     pesoAtualKg,
     onboardingConcluidoEm: row?.onboardingConcluidoEm ?? null,
     onboardingPuladoEm: row?.onboardingPuladoEm ?? null,

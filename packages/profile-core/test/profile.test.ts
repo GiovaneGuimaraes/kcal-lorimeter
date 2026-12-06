@@ -30,6 +30,8 @@ const VAZIO = {
   atividade: null,
   pesoAlvoKg: null,
   ritmo: null,
+  tipoCorpo: null,
+  gorduraPct: null,
   pesoAtualKg: null,
   onboardingConcluidoEm: null,
   onboardingPuladoEm: null,
@@ -109,6 +111,26 @@ describe("profile-core", () => {
       updateProfile(handle.db, ana, { objetivo: "perder", pesoAlvoKg: 65, ritmo: "lento" });
       const p = updateProfile(handle.db, ana, { pesoAlvoKg: null, ritmo: null });
       expect(p).toMatchObject({ objetivo: "perder", pesoAlvoKg: null, ritmo: null });
+    });
+
+    it("composição corporal: grava, mantém quando ausente, null limpa e B não vê a de A", () => {
+      updateProfile(handle.db, ana, { ...COMPLETO, tipoCorpo: 3, gorduraPct: 14.5 });
+      expect(getProfile(handle.db, ana)).toMatchObject({ tipoCorpo: 3, gorduraPct: 14.5 });
+      // Ausente mantém.
+      expect(updateProfile(handle.db, ana, { atividade: "alto" })).toMatchObject({
+        tipoCorpo: 3,
+        gorduraPct: 14.5,
+      });
+      // B começa sem nada.
+      expect(getProfile(handle.db, beto)).toMatchObject({ tipoCorpo: null, gorduraPct: null });
+      // null limpa só o que foi enviado.
+      expect(updateProfile(handle.db, ana, { gorduraPct: null })).toMatchObject({
+        tipoCorpo: 3,
+        gorduraPct: null,
+      });
+      expect(updateProfile(handle.db, ana, { tipoCorpo: null })).toMatchObject({
+        tipoCorpo: null,
+      });
     });
 
     it("null em campo obrigatório é ignorado (não limpa)", () => {

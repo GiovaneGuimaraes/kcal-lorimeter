@@ -30,6 +30,10 @@ const SUGESTAO = {
   semDeficitSeguro: false,
   carboBaixo: false,
   pesoReferenciaKg: 70,
+  formulaTmb: "mifflin",
+  gorduraPct: null,
+  fonteGordura: null,
+  massaMagraKg: null,
 };
 
 function body(init: RequestInit | undefined): unknown {

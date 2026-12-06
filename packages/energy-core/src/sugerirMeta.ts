@@ -6,11 +6,22 @@ import {
 } from "./constantes";
 import { dividirMacros } from "./dividirMacros";
 import { gastoDiario } from "./gastoDiario";
+import { gorduraEstimada } from "./gorduraEstimada";
 import { idadeEm } from "./idadeEm";
 import { kcalAlvo } from "./kcalAlvo";
 import { pesoReferencia } from "./pesoReferencia";
+import type {
+  Atividade,
+  CampoPerfil,
+  DataIso,
+  FonteGordura,
+  FormulaTmb,
+  Objetivo,
+  Ritmo,
+  SexoCalculo,
+} from "./tipos";
+import { massaMagra, tmbKatchMcArdle } from "./tmbKatchMcArdle";
 import { tmbMifflin } from "./tmbMifflin";
-import type { Atividade, CampoPerfil, DataIso, Objetivo, Ritmo, SexoCalculo } from "./tipos";
 import { assertPositivo } from "./validar";
 
 /** Perfil como vem do banco/app: qualquer campo pode estar ausente ou nulo. */
@@ -21,6 +32,10 @@ export interface PerfilEnergia {
   sexoCalculo?: SexoCalculo | null | undefined;
   atividade?: Atividade | null | undefined;
   ritmo?: Ritmo | null | undefined;
+  /** % de gordura informado (3 a 60); tem prioridade sobre a silhueta. */
+  gorduraPct?: number | null | undefined;
+  /** Silhueta escolhida (1 a 6); vira o ponto médio da faixa do sexo. */
+  tipoCorpo?: number | null | undefined;
 }
 
 export interface SugestaoMeta {
@@ -41,6 +56,12 @@ export interface SugestaoMeta {
   semDeficitSeguro: boolean;
   carboBaixo: boolean;
   pesoReferenciaKg: number;
+  /** Fórmula da TMB: Katch-McArdle com % de gordura, senão Mifflin-St Jeor. */
+  formulaTmb: FormulaTmb;
+  /** % de gordura usado (informado ou ponto médio da silhueta); `null` sem composição. */
+  gorduraPct: number | null;
+  fonteGordura: FonteGordura | null;
+  massaMagraKg: number | null;
 }
 
 export interface MetaFaltando {
@@ -93,11 +114,23 @@ export function sugerirMeta(
     return { tipo: "indisponivel", motivo: "idade" };
   }
 
-  const tmb = tmbMifflin({ pesoKg: peso, alturaCm, idade, sexo });
+  const gordura = gorduraEstimada({
+    gorduraPct: perfil.gorduraPct,
+    tipoCorpo: perfil.tipoCorpo,
+    sexo,
+  });
+  const magra = gordura ? massaMagra(peso, gordura.pct) : null;
+  const tmb =
+    magra == null ? tmbMifflin({ pesoKg: peso, alturaCm, idade, sexo }) : tmbKatchMcArdle(magra);
   const gasto = gastoDiario(tmb, atividade);
   const alvo = kcalAlvo({ gasto, tmb, objetivo, ritmo: perfil.ritmo, sexo });
   const pesoRef = pesoReferencia(peso, alturaCm);
-  const macros = dividirMacros({ kcal: alvo.kcal, pesoRefKg: pesoRef, objetivo });
+  const macros = dividirMacros({
+    kcal: alvo.kcal,
+    pesoRefKg: pesoRef,
+    objetivo,
+    composicao: magra == null ? undefined : { massaMagraKg: magra, pesoKg: peso },
+  });
 
   return {
     tipo: "sugestao",
@@ -115,5 +148,9 @@ export function sugerirMeta(
     semDeficitSeguro: alvo.semDeficitSeguro,
     carboBaixo: macros.carboBaixo,
     pesoReferenciaKg: pesoRef,
+    formulaTmb: magra == null ? "mifflin" : "katch",
+    gorduraPct: gordura?.pct ?? null,
+    fonteGordura: gordura?.fonte ?? null,
+    massaMagraKg: magra,
   };
 }
