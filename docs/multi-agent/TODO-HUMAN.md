@@ -26,6 +26,18 @@
 
 ## Abertos
 
+### [2026-12-08] H-015 — Rodar o app no celular Android (development build): ações do dono
+- **Origem**: orquestrador (preparação do EAS)
+- **Bloqueia**: nada — o repo já está pronto; só o dono tem login/conta/rede.
+- **Pergunta**: executar, na ordem (comandos exatos em `packages/mobile/README.md` § "Rodar no celular"):
+  1. `npx eas-cli login` (conta Expo — credencial só sua);
+  2. `npx eas-cli init` dentro de `packages/mobile` e commitar o `extra.eas.projectId`/`owner` que ele grava no `app.json`;
+  3. `npx eas-cli build --profile development --platform android` (ou painel do Expo com base directory `packages/mobile`), instalar o APK;
+  4. liberar no firewall do Windows as portas 3000 (API) e 8081 (Metro), com rede Wi-Fi "Privada" e PC e celular na mesma rede;
+  5. colocar no `.env` da raiz `OPENAI_API_KEY` (STT) e `ANTHROPIC_API_KEY` (LLM) para a voz funcionar, além de `JWT_SECRET`; subir a API com `HOST=0.0.0.0`.
+- **Recomendação**: seguir a ordem; nunca colocar chave em `EXPO_PUBLIC_*`.
+- **Resposta do humano**: _(preencher)_
+
 ### [2026-11-13] H-014 — Versão web entra no escopo? (F-7 e F-8 do handoff)
 - **Origem**: orquestrador (handoff design D)
 - **Bloqueia**: F-7 (CORS, react-native-web, react-dom) e F-8 (GET /goals 200 null).
