@@ -18,6 +18,7 @@ const EnvSchema = z.object({
       error: `JWT_SECRET precisa ter pelo menos ${MIN_JWT_SECRET_LENGTH} caracteres`,
     }),
   ),
+  HOST: z.preprocess(emptyToUndefined, z.string().trim().default("127.0.0.1")),
   PORT: z.preprocess(
     emptyToUndefined,
     z.coerce
@@ -36,6 +37,8 @@ export interface ServerEnv {
   dbPath: string;
   jwtSecret: string;
   port: number;
+  /** Interface de rede em que escuta. Padrão `127.0.0.1` (só esta máquina); `0.0.0.0` abre para a rede local. */
+  host: string;
   /** Chave do STT (OpenAI). Opcional: sem ela, `POST /voice` responde 503. */
   openaiApiKey?: string;
   /** Chave da extração (Anthropic). Opcional: sem ela, `/voice` e `/voice/text` respondem 503. */
@@ -58,11 +61,12 @@ export function loadEnv(env: NodeJS.ProcessEnv, baseDir: string): ServerEnv {
     throw new InvalidEnvError(`Configuração inválida da rest-api:\n${msgs}`);
   }
 
-  const { DB_PATH, JWT_SECRET, PORT, OPENAI_API_KEY, ANTHROPIC_API_KEY } = parsed.data;
+  const { DB_PATH, HOST, JWT_SECRET, PORT, OPENAI_API_KEY, ANTHROPIC_API_KEY } = parsed.data;
   const dbPath = DB_PATH === ":memory:" ? DB_PATH : path.resolve(baseDir, DB_PATH);
   return {
     dbPath,
     jwtSecret: JWT_SECRET,
+    host: HOST,
     port: PORT,
     ...(OPENAI_API_KEY ? { openaiApiKey: OPENAI_API_KEY } : {}),
     ...(ANTHROPIC_API_KEY ? { anthropicApiKey: ANTHROPIC_API_KEY } : {}),
