@@ -26,6 +26,14 @@
 
 ## Abertos
 
+### [2026-12-09] H-025 — Gerar o APK com o banco local e abrir a tela de diagnóstico (T1 do local-first)
+- **Origem**: executor (spike T1 do local-first, decisão do dono de 2026-12-09)
+- **Bloqueia**: LF-2 a LF-10 do `BACKLOG.md` (só JavaScript, mas só dá para confiar nelas depois que a prova rodar no aparelho)
+- **Pergunta**: (1) **depois do merge desta PR**, gere o development build (`packages/mobile/README.md` § "Rodar no celular", passo 3; este é o **mesmo** APK do H-023: um build só serve aos dois) — ele já traz TODOS os módulos nativos do local-first (`expo-sqlite`, `expo-crypto`, `expo-sharing`, `expo-document-picker`, `expo-file-system`); (2) instale, suba o Metro (`pnpm --filter @kcal/mobile start`) e abra o app; (3) na tela de **login** (ou em **Perfil**, se já tiver conta), toque no link pequeno "banco local (diagnóstico)" — ou abra `kcal-lorimeter://diagnostico-db`; (4) toque em "Rodar verificações" e **me mande um print** (ou cole o texto: ele é selecionável) com os OK/FALHOU.
+- **Esperado**: "TUDO OK (15/15)". Qualquer FALHOU traz a mensagem de erro. Os dois que **só o aparelho** responde: "localeCompare('pt-BR')" (depende do ICU do Hermes) e "uuid (expo-crypto)"; se falhar o Drizzle síncrono, o plano B (cores assíncronos) muda o tamanho do LF-3.
+- **Recomendação**: gerar o build assim que a PR for mergeada, antes de qualquer outra tarefa do local-first.
+- **Resposta do humano**: _(preencher)_
+
 ### [2026-12-08] H-023 — Gerar o development build com voz nativa e testar a fala no aparelho
 - **Origem**: executor (voz nativa sem OpenAI/Anthropic)
 - **Bloqueia**: nada no código (testes e `expo export` verdes) — mas **ninguém testou a fala num aparelho**: o reconhecimento é nativo do Android e não roda em CI, emulador sem Google nem no web.
