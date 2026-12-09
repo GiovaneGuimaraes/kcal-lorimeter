@@ -12,6 +12,7 @@ describe("loadEnv", () => {
       dbPath: path.join(BASE, "data", "kcal.sqlite"),
       jwtSecret: SECRET,
       port: 3000,
+      host: "127.0.0.1",
     });
   });
 
@@ -28,8 +29,14 @@ describe("loadEnv", () => {
       dbPath: abs,
       jwtSecret: SECRET,
       port: 8080,
+      host: "127.0.0.1",
     });
     expect(loadEnv({ JWT_SECRET: SECRET, DB_PATH: ":memory:" }, BASE).dbPath).toBe(":memory:");
+  });
+
+  it("HOST: default 127.0.0.1; lê 0.0.0.0 (rede local); vazio conta como ausente", () => {
+    expect(loadEnv({ JWT_SECRET: SECRET, HOST: "0.0.0.0" }, BASE).host).toBe("0.0.0.0");
+    expect(loadEnv({ JWT_SECRET: SECRET, HOST: " " }, BASE).host).toBe("127.0.0.1");
   });
 
   it("JWT_SECRET ausente → erro claro", () => {

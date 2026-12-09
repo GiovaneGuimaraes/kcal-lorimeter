@@ -33,8 +33,8 @@ function main(): void {
   const voice = createVoiceProviders(env);
   const app = createApp({ db: handle.db, jwtSecret: env.jwtSecret, voice });
 
-  const server = serve({ fetch: app.fetch, port: env.port }, (info) => {
-    console.log(`rest-api ouvindo em http://localhost:${info.port}`);
+  const server = serve({ fetch: app.fetch, port: env.port, hostname: env.host }, (info) => {
+    console.log(`rest-api ouvindo em http://${env.host}:${info.port}`);
   });
 
   const shutdown = () => {

@@ -12,6 +12,7 @@ ambiente têm precedência.
 | `JWT_SECRET` | — | Obrigatória, **mínimo 32 caracteres**. Sem ela a API não sobe. |
 | `DB_PATH` | `data/kcal.sqlite` | Caminho relativo é resolvido a partir da raiz do repo; a pasta é criada se faltar. |
 | `PORT` | `3000` | |
+| `HOST` | `127.0.0.1` | Interface em que escuta. Padrão: só esta máquina. `0.0.0.0` abre para a rede local (celular no mesmo Wi-Fi); a API não tem HTTPS, então não exponha fora de uma rede confiável. |
 | `OPENAI_API_KEY` | — | Opcional. Transcrição (STT). Sem ela, `POST /voice` responde 503. |
 | `ANTHROPIC_API_KEY` | — | Opcional. Extração (LLM). Sem ela, `POST /voice` e `POST /voice/text` respondem 503. |
 
