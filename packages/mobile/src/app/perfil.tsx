@@ -25,6 +25,7 @@ import {
 } from "../api/profile";
 import { useSession } from "../auth/session";
 import { addDays, todayLocal } from "../day/dates";
+import { DiagnosticoDbLink } from "../local-db/dev-link";
 import { ComposicaoCorporal } from "../onboarding/composicao";
 import { ATIVIDADE_OPCOES, OBJETIVO_OPCOES, ritmoOpcoes, SEXO_OPCOES } from "../onboarding/passos";
 import { lerGorduraPct } from "../onboarding/silhuetas";
@@ -498,6 +499,7 @@ export default function PerfilScreen() {
         <Text style={styles.aviso}>{AVISO_ESTIMATIVA}</Text>
 
         <Button title="Sair" variant="danger" onPress={() => void sair()} />
+        <DiagnosticoDbLink />
       </ScrollView>
     </SafeAreaView>
   );

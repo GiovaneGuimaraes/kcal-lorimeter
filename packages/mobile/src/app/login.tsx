@@ -4,6 +4,7 @@ import { useState } from "react";
 import { errorMessage } from "../api/client";
 import { AuthActions, AuthScreen } from "../auth/auth-screen";
 import { useSession } from "../auth/session";
+import { DiagnosticoDbLink } from "../local-db/dev-link";
 import { ErrorMessage, Field } from "../ui/components";
 import { fieldErrors } from "../ui/validation";
 
@@ -63,6 +64,7 @@ export default function LoginScreen() {
           onPress: () => router.push("/cadastro"),
         }}
       />
+      <DiagnosticoDbLink />
     </AuthScreen>
   );
 }

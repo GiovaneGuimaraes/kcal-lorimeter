@@ -17,6 +17,22 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na
 | T-015 | **Deploy da API** | alta | decisão de hospedagem (fora do escopo agora) |
 | T-016 | **Distribuição do app**: `eas.json` com perfis, build interno | média | H-007 |
 
+## Local-first (decisão do dono, 2026-12-09)
+
+O app passa a ter o próprio banco SQLite dentro do aparelho, sem login e sem API (investigação: a API é Hono + better-sqlite3 + Drizzle; `matchFood` e o extrator por regras são JS puro). **T1 (spike, `expo-sqlite` + `packages/mobile/src/local-db/`) está na PR do spike**; falta a prova no aparelho (H-025). Ordem sugerida (os "Tn" são os do relatório da investigação); todas só JavaScript, sem novo build. `packages/rest-api` fica **congelada** (sem features novas; CI segue rodando seus testes, que protegem os cores). Não remover `app.config.js`/cleartext até o LF-6.
+
+| Id | Item | Complexidade | Falta para ficar pronto |
+|---|---|---|---|
+| LF-2 (T2) | Separar `@kcal/db`: `schema.ts` portável (sem `node:crypto`; uuid injetável) × `create-db` Node. O `schema.ts` espelhado em `mobile/src/local-db/schema.ts` some | média | resultado do H-025 |
+| LF-3 (T3) | Tipo `Db` dos cores agnóstico de driver (`BaseSQLiteDatabase<"sync">`); testes seguem com better-sqlite3 | média | LF-2 |
+| LF-4 (T4) | Migrações + seed completo de alimentos no boot do app (`setupLocalDb`/`migrations.generated.ts` já existem do spike; trocar `SPIKE_FOODS` por `DEFAULT_FOODS`); mover o drizzle-kit para o driver expo se preferirem | média | LF-2 |
+| LF-5 (T5) | Usuário local único (`userId` constante; `users` com e-mail/senha anuláveis ou sentinela — cuidado com o gotcha do CHECK/recriação) e remover login/cadastro | média | LF-4 |
+| LF-6 (T6) | Trocar `src/api/*` por repositório local chamando os cores (mesmas assinaturas/DTOs); reescrever mocks de `fetch` dos testes mobile. Gargalo e maior risco de regressão | alta | LF-3, LF-5 |
+| LF-7 (T7) | `voice-core` no app: export só do extrator/`reviewItem` sem `stt`/`llm`/`db` de Node (subpath export); `processText` local gravando `voice_logs` | média | LF-3 |
+| LF-8 (T8) | Limpeza de build: `app.config.js`/cleartext/`eas.json`, `EXPO_PUBLIC_API_URL`, `expo-secure-store`/`expo-build-properties` | baixa | LF-6 |
+| LF-9 (T9) | Exportar/importar backup em arquivo (JSON ou cópia do `.db`) com `expo-sharing`/`expo-document-picker`/`expo-file-system` (já no build do spike) | média | LF-6 |
+| LF-10 | Teste no aparelho: offline, voz, migração entre versões do app | baixa | LF-6 |
+
 ## Achados da voz nativa (2026-12-08)
 
 - **Remover `packages/stt` e `packages/llm`** (e `POST /voice`, `processVoice`, `ENABLE_AI_VOICE`): ficam desligados por padrão; candidatos a limpeza quando o dono confirmar que não vai voltar à IA (depois de H-023). A interface `ItemExtractor` teria de migrar para `@kcal/shared` ou `voice-core`. Média.

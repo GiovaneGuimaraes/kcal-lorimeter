@@ -119,6 +119,31 @@ Notas:
   (lockfile `pnpm-lock.yaml`, `node-linker=hoisted` do `.npmrc`). O Metro resolve os `@kcal/*`
   pela condição `source`, sem `pnpm build` prévio.
 
+## Banco local (spike do local-first, T1)
+
+O app vai passar a guardar tudo num SQLite dentro do aparelho (`expo-sqlite` + Drizzle síncrono),
+sem login e sem API. Este spike só **prova** a base, sem trocar nenhuma tela: `src/local-db/`
+(`setupLocalDb`, migrações do `@kcal/db` empacotadas em `migrations.generated.ts`, seed de amostra,
+`runChecks`) e a tela `src/app/diagnostico-db.tsx`, **só em development** (`__DEV__`).
+
+Módulos nativos que o primeiro APK já precisa trazer: `expo-sqlite` (banco), `expo-crypto` (uuid),
+`expo-sharing` + `expo-document-picker` + `expo-file-system` (backup em arquivo, T9). Mudar qualquer
+um depois exige novo build.
+
+Para rodar a prova no aparelho (development build, passo 3 de "Rodar no celular"):
+
+1. com o Metro de pé, abra o app; na tela de **login** (ou em **Perfil**) toque em
+   "banco local (diagnóstico)", ou abra o deep link `kcal-lorimeter://diagnostico-db`;
+2. toque em **Rodar verificações**: cada linha mostra OK/FALHOU e, se falhar, a mensagem de erro
+   (o texto é selecionável). Esperado: **TUDO OK**. O teste usa o banco `diagnostico-t1.db`, apagado
+   no começo e no fim: não toca em dado real.
+
+Se mexer em `packages/db/migrations`, regenere o bundle: `pnpm --filter @kcal/mobile gen:local-migrations`
+(o teste `local-db-migrations` falha se ficar defasado). Os testes Jest rodam as mesmas verificações
+sobre um SQLite real (better-sqlite3) atrás de um dublê da API do `expo-sqlite`
+(`test/expo-sqlite-shim.ts`): provam SQL, migrações e transações; **só o aparelho prova** o módulo
+nativo, o Hermes (`localeCompare("pt-BR")`, `normalize`) e o `expo-crypto`.
+
 ## Comandos
 
 ```sh
@@ -131,6 +156,7 @@ npx expo-doctor                    # (dentro de packages/mobile)
 
 | Caminho | O quê |
 |---|---|
+| `src/local-db/`, `src/app/diagnostico-db.tsx` | Spike do banco local (T1): ver "Banco local" |
 | `src/app/_layout.tsx` | Providers + gate de autenticação (`Stack.Protected`): sem sessão → `/login` |
 | `src/app/login.tsx`, `cadastro.tsx` | Entrar / criar conta (validação com os schemas do `@kcal/shared`) |
 | `src/app/index.tsx` | Tela inicial: falar (reconhecimento do aparelho, até 60 s, texto parcial ao vivo) ou digitar → `POST /voice/text` (origem `voz`/`texto`); abaixo, o painel do dia |
