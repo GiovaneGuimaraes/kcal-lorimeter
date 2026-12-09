@@ -26,7 +26,7 @@
 
 ## Abertos
 
-### [2026-12-09] H-023 — Gerar o development build com voz nativa e testar a fala no aparelho
+### [2026-12-08] H-023 — Gerar o development build com voz nativa e testar a fala no aparelho
 - **Origem**: executor (voz nativa sem OpenAI/Anthropic)
 - **Bloqueia**: nada no código (testes e `expo export` verdes) — mas **ninguém testou a fala num aparelho**: o reconhecimento é nativo do Android e não roda em CI, emulador sem Google nem no web.
 - **Pergunta**: (1) `expo-speech-recognition` é módulo **nativo**: gere o development build **depois** desta PR (passo 3 de `packages/mobile/README.md` § "Rodar no celular"; você ainda não gerou nenhum, então é o primeiro) e instale o APK; (2) suba a API (`HOST=0.0.0.0`, só `JWT_SECRET` no `.env`, **sem** chaves de IA) e o Metro; (3) no celular, permita o microfone e confirme que o app **Google** está instalado/atualizado; (4) teste, tocando em "TOQUE E FALE" e depois em "TOQUE PARA PARAR":
@@ -37,7 +37,7 @@
 - **Recomendação**: anotar aqui (ou na PR) o que o Google escreveu de errado (ex.: "escopo", "duzentas"): cada frase vira caso de teste em `packages/voice-core/test/rules.test.ts`.
 - **Resposta do humano**: _(preencher)_
 
-### [2026-12-09] H-024 — Política de privacidade: o áudio pode ir ao Google
+### [2026-12-08] H-024 — Política de privacidade: o áudio pode ir ao Google
 - **Origem**: executor (voz nativa)
 - **Bloqueia**: publicar o app para outras pessoas (não bloqueia uso pessoal).
 - **Pergunta**: o reconhecimento padrão do Android (serviço do app Google) pode enviar o áudio aos servidores do Google; nós só recebemos o texto. Para uso só seu isso é aceitável? Para distribuir a outras pessoas, a política de privacidade (e o formulário de segurança de dados da Play Store) precisa dizer isso. A tela de voz já mostra um aviso curto. Opção mais privada: forçar reconhecimento **no aparelho** (`requiresOnDeviceRecognition`), que exige o pacote de voz offline do pt-BR baixado e Android 13+ para as dicas de vocabulário — qualidade e disponibilidade variam.
@@ -121,7 +121,7 @@
 
 ### [2026-11-12] H-008 — Chaves de API para testar voz de verdade
 - **Origem**: orquestrador
-- **Bloqueia**: nada. **Obsoleta desde 2026-12-09**: a voz não usa mais OpenAI nem Anthropic (veja
+- **Bloqueia**: nada. **Obsoleta desde 2026-12-08**: a voz não usa mais OpenAI nem Anthropic (veja
   H-023); as chaves só importam se você ligar `ENABLE_AI_VOICE=1`. Pode ser respondida com "ok" e movida.
 - **Pergunta**: crie um `.env` na raiz (a partir do `.env.example`) com `OPENAI_API_KEY`
   (transcrição Whisper) e `ANTHROPIC_API_KEY` (extração com Claude Haiku 5.5). Ambas as contas

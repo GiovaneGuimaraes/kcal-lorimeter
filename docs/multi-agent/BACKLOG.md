@@ -17,7 +17,7 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na
 | T-015 | **Deploy da API** | alta | decisão de hospedagem (fora do escopo agora) |
 | T-016 | **Distribuição do app**: `eas.json` com perfis, build interno | média | H-007 |
 
-## Achados da voz nativa (2026-12-09)
+## Achados da voz nativa (2026-12-08)
 
 - **Remover `packages/stt` e `packages/llm`** (e `POST /voice`, `processVoice`, `ENABLE_AI_VOICE`): ficam desligados por padrão; candidatos a limpeza quando o dono confirmar que não vai voltar à IA (depois de H-023). A interface `ItemExtractor` teria de migrar para `@kcal/shared` ou `voice-core`. Média.
 - **`contextualStrings` com os alimentos da própria pessoa** (`GET /foods`) além da lista fixa em `src/voice/contextual-strings.ts`; só vale no Android 13+. Baixa.

@@ -106,7 +106,7 @@ export function ReviewItemCard({ line, index, locked, onChange }: Props) {
   const quantidadeValida = parseQuantidade(line.quantidade) !== null;
   // Listrado: sem alimento, ou precisando do peso e ainda sem um peso válido. A árvore abaixo é a
   // mesma nos dois estados (o campo de quantidade não é remontado enquanto a pessoa digita).
-  const listrado = !food || (line.precisaPeso && !quantidadeValida);
+  const listrado = !food || ((line.precisaPeso || line.semQuantidade) && !quantidadeValida);
   const kcal = kcalText(line);
   const porcao = porcaoText(food);
   const unidades = unitChoices(line);
@@ -118,7 +118,10 @@ export function ReviewItemCard({ line, index, locked, onChange }: Props) {
   if (!food) {
     motivo = line.candidatos.length > 0 ? "qual destes?" : "não achei na base";
   } else if (listrado) {
-    motivo = "diga o peso em gramas";
+    motivo =
+      line.semQuantidade && !line.precisaPeso
+        ? "quanto você comeu? informe o peso ou a porção"
+        : "diga o peso em gramas";
   } else if (isLinePending(line)) {
     motivo = "informe uma quantidade válida";
   }

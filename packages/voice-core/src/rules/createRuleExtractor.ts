@@ -1,6 +1,7 @@
 import { normalizeFoodText } from "@kcal/foods-core";
 import type { ItemExtractor } from "@kcal/llm";
 import type { ExtractedItem, ExtractionUnit } from "@kcal/shared";
+import { TextTooLongError } from "../errors";
 import { stripFillers } from "./fillers";
 import { isNumberWord } from "./numberWords";
 import { parseQuantity, withHalf } from "./parseQuantity";
@@ -27,7 +28,12 @@ const WEAK_NUMBERS = new Set(["um", "uma", "meio", "meia", "quarto", "quartos"])
 const BARE_GRAMS = 100;
 const BARE_GRAMS_WITH_DE = 20;
 
+/** Tamanho máximo do texto: acima disso o extrator recusa (`TextTooLongError`). */
+export const RULE_EXTRACTOR_MAX_CHARS = 500;
+
 interface Draft {
+  /** A pessoa disse alguma quantidade (mesmo inválida): impede outro número de virar a dela. */
+  declared: boolean;
   quantidade?: number;
   unidade?: ExtractionUnit;
   nameTokens: Token[];
@@ -49,11 +55,12 @@ function startsNewNumber(t: Token): boolean {
 
 /** Lê um item a partir de `start`; `next` é o primeiro token que não é dele (sempre > `start`). */
 function parseItem(tokens: readonly Token[], start: number): { draft: Draft; next: number } {
-  const draft: Draft = { nameTokens: [] };
+  const draft: Draft = { declared: false, nameTokens: [] };
   let i = start;
 
   const q = parseQuantity(tokens, i);
   if (q) {
+    draft.declared = true;
     i = q.next;
     const unit = parseUnit(tokens, i);
     const fractionOfUnit = q.fraction && tokens[i]?.norm === "de" ? parseUnit(tokens, i + 1) : null;
@@ -64,7 +71,10 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
       // "uma colher e meia", "um litro e meio".
       const half = withHalf(tokens, { value: q.value, next: i, fraction: false });
       if (half.next !== i) {
-        draft.quantidade = half.value * unit.factor;
+        // "um litro e meio" = 1500 ml; mas "200 gramas e meio" é ambíguo (nunca 200,5 g): consome o
+        // "e meio" e deixa a quantidade como não informada para a revisão perguntar.
+        const pesoPequeno = unit.factor === 1 && (unit.unit === "g" || unit.unit === "ml");
+        draft.quantidade = pesoPequeno ? 0 : half.value * unit.factor;
         i = half.next;
       }
     } else if (fractionOfUnit) {
@@ -84,6 +94,7 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
     // "scoop de whey", "colher de azeite": sem número, vale 1.
     const unit = parseUnit(tokens, i);
     if (unit && tokens[unit.next]?.norm === "de") {
+      draft.declared = true;
       draft.quantidade = unit.factor;
       draft.unidade = unit.unit;
       i = unit.next;
@@ -93,13 +104,28 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
   const bodyStart = i;
   for (; i < tokens.length; i++) {
     const t = tokens[i];
-    if (!t || isSeparator(t, tokens[i - 1], tokens[i + 1])) break;
+    if (!t) break;
+    // "dois pães e meio": o "e meio" no fim do item soma 0,5 à contagem (não a gramas/ml).
+    if (
+      t.norm === "e" &&
+      draft.quantidade !== undefined &&
+      draft.unidade !== "g" &&
+      draft.unidade !== "ml" &&
+      isHalf(tokens[i + 1]) &&
+      isEndOfItem(tokens, i + 2)
+    ) {
+      draft.quantidade += 0.5;
+      i += 2;
+      break;
+    }
+    if (isSeparator(t, tokens[i - 1], tokens[i + 1])) break;
     if (startsNewNumber(t)) {
-      if (draft.quantidade !== undefined) break;
+      if (draft.declared) break;
       // "arroz 200 gramas": quantidade depois do nome.
       const post = parseQuantity(tokens, i);
       const unit = post ? parseUnit(tokens, post.next) : null;
       if (post && unit) {
+        draft.declared = true;
         draft.quantidade = post.value * unit.factor;
         draft.unidade = unit.unit;
         i = unit.next - 1;
@@ -111,6 +137,23 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
   }
   // Nunca devolve `next === start`: sem progresso o laço de fora não termina.
   return { draft, next: Math.max(i, bodyStart, start + 1) };
+}
+
+const SEM_QUANTIDADE = (alimento: string): ExtractedItem => ({
+  alimento,
+  quantidade: 1,
+  unidade: "unidade",
+  quantidadeInformada: false,
+});
+
+function isHalf(t: Token | undefined): boolean {
+  return t?.kind === "word" && (t.norm === "meio" || t.norm === "meia");
+}
+
+/** Em `i` o item acaba: fim da frase ou um separador. */
+function isEndOfItem(tokens: readonly Token[], i: number): boolean {
+  const t = tokens[i];
+  return t === undefined || isSeparator(t, tokens[i - 1], tokens[i + 1]);
 }
 
 function cleanName(nameTokens: readonly Token[]): string {
@@ -135,6 +178,8 @@ function cleanName(nameTokens: readonly Token[]): string {
 export function createRuleExtractor(options: RuleExtractorOptions = {}): ItemExtractor {
   return {
     async extract(text) {
+      if (text.length > RULE_EXTRACTOR_MAX_CHARS)
+        throw new TextTooLongError(RULE_EXTRACTOR_MAX_CHARS);
       const { tokens, refeicao } = stripFillers(tokenize(text));
       const vocabulary = new Set<string>();
       if (options.vocabulary) {
@@ -156,19 +201,22 @@ export function createRuleExtractor(options: RuleExtractorOptions = {}): ItemExt
         const { draft, next } = parseItem(tokens, i);
         i = next;
         const nome = cleanName(draft.nameTokens);
-        const quantidade = draft.quantidade ?? 1;
-        if (nome.length === 0 || !(quantidade > 0)) continue;
+        if (nome.length === 0) continue;
+        // Sem quantidade dita, ou 0/negativa: preenche 1 unidade e marca como não informada.
+        const informada = draft.quantidade !== undefined && draft.quantidade > 0;
         const [primeiro, ...resto] = splitKnownFoods(nome, vocabulary);
         if (primeiro === undefined) continue;
-        items.push({
-          alimento: primeiro,
-          quantidade,
-          unidade: draft.unidade ?? "unidade",
-          ...base,
-        });
-        for (const outro of resto) {
-          items.push({ alimento: outro, quantidade: 1, unidade: "unidade", ...base });
-        }
+        items.push(
+          informada
+            ? {
+                alimento: primeiro,
+                quantidade: draft.quantidade as number,
+                unidade: draft.unidade ?? "unidade",
+                ...base,
+              }
+            : { ...SEM_QUANTIDADE(primeiro), ...base },
+        );
+        for (const outro of resto) items.push({ ...SEM_QUANTIDADE(outro), ...base });
       }
       return items;
     },

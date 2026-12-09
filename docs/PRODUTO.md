@@ -22,7 +22,7 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 
 ## Princípios (valem para toda tarefa)
 
-- **Quem interpreta não calcula.** Desde 2026-12-09 (decisão do dono) não há IA generativa no
+- **Quem interpreta não calcula.** Desde 2026-12-08 (decisão do dono) não há IA generativa no
   fluxo: o texto reconhecido vira `{alimento, quantidade, unidade}` por **regras** e é cruzado com o
   banco de alimentos. Kcal e macros vêm **sempre** do banco, multiplicados por uma função pura
   (`macros_por_100g × gramas / 100`). Nada **inventa** valor nutricional.
@@ -88,8 +88,9 @@ para alimento desconhecido a partir de tabela oficial, exportar dados.
 **Extração por regras**: entende números em dígitos e por extenso ("duzentos", "cento e vinte",
 "meio", "um e meio"), g/kg/ml/l, scoop, colher, fatia, xícara, concha, contagem direta ("2 ovos"),
 separa itens por "e", vírgula, "mais" e "com", ignora verbos e enchimento e reconhece a refeição
-dita. Sem quantidade dita, o item vem como 1 porção a confirmar. O que entende e o que não
-entende: `packages/voice-core/CLAUDE.md`. O caminho com IA (Whisper + Claude) continua no repo,
+dita. **Sem quantidade dita** (ou 0/negativa), o item vem marcado como "quantidade não informada":
+não é assumida nenhuma porção, nenhum macro é calculado nem somado, e a revisão exige a pessoa
+informar o peso ou a porção antes de salvar. O que entende e o que não entende: `packages/voice-core/CLAUDE.md`. O caminho com IA (Whisper + Claude) continua no repo,
 desligado, e só liga por `ENABLE_AI_VOICE=1` no servidor.
 
 **Snapshot dos macros no lançamento**: o lançamento guarda os valores calculados no momento em que
@@ -97,8 +98,9 @@ foi salvo. Se a pessoa editar o alimento depois, os dias passados não mudam.
 
 **Unidades no MVP**: gramas (`g`) e mililitros (`ml`, tratado como grama para líquidos comuns,
 salvo densidade cadastrada). "Unidade"/"scoop"/"fatia" só valem quando o alimento tem uma
-**porção padrão** cadastrada em gramas (ex.: whey, 1 scoop = 30 g). Sem porção cadastrada, a
-revisão pede o peso.
+**porção padrão** cadastrada em gramas (ex.: whey, 1 scoop = 30 g), e só quando a pessoa **disse** a
+contagem. Sem porção cadastrada, a revisão pede o peso; sem quantidade dita, a revisão pede a
+quantidade (nunca assume 1 unidade).
 
 ## Modelo de dados (rascunho — o schema definitivo sai na tarefa de banco)
 

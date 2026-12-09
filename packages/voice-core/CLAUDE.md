@@ -7,7 +7,7 @@ Texto → itens → casamento com a base → `voice_log` pendente. Regras gerais
 `createRuleExtractor({ vocabulary? })` implementa a mesma interface `ItemExtractor` do `@kcal/llm` e
 é o padrão do `rest-api`. Entrada: o texto que o reconhecimento de fala do Android entrega (ou o que
 a pessoa digita). Saída: `{ alimento, quantidade, unidade, refeicao? }[]`, igual ao contrato do LLM.
-Nunca lança; frase sem alimento → `[]` (a revisão mostra "nada para salvar"). Um arquivo por função:
+Só lança `TextTooLongError` (texto acima de 500 caracteres, `RULE_EXTRACTOR_MAX_CHARS`: protege o parser de entrada hostil; a rota responde 422); frase sem alimento → `[]` (a revisão mostra "nada para salvar"). Um arquivo por função:
 `tokenize`, `numberWords`, `parseQuantity`, `units`, `fillers`, `splitKnownFoods`,
 `createRuleExtractor`. Testes: `test/rules.test.ts` (70+ frases) — **todo caso novo que falhar em
 campo entra lá**.
@@ -26,8 +26,17 @@ campo entra lá**.
 - **Contagem direta**: "2 ovos", "uma banana", "comi um banana" → `unidade`.
 - **Número sem unidade**: ≥ 100 vale grama ("150 frango"); de 20 a 99 vale grama só antes de "de"
   ("50 de whey"); abaixo disso é contagem.
-- **Sem número**: "scoop de whey", "colher de azeite" = 1; sem nenhuma quantidade → `1 unidade` (uma
-  porção a confirmar, igual ao contrato do LLM) e a revisão resolve.
+- **Sem número**: "scoop de whey", "colher de azeite" = 1 (dito). **Sem nenhuma quantidade** dita (ou
+  quantidade 0/negativa: "0 g de arroz", "zero gramas", "-200 g") → o item vem com
+  `quantidadeInformada: false` (`quantidade: 1, unidade: "unidade"` é só preenchimento). O `reviewItem`
+  **não** calcula gramas nem macros para ele, mesmo com porção padrão (nada de chute silencioso), e a
+  tela de revisão deixa a quantidade vazia e exige informar o peso/porção antes de salvar. Contagem
+  dita ("um pão", "dois ovos") continua usando a porção padrão.
+- **"e meio" depois do item**: "dois pães e meio" = 2,5; "um pão e meio" = 1,5 (só para contagem, não
+  para g/ml; se vier outro alimento depois, "meio abacate" é outro item). "um e meio abacate",
+  "três e meio abacates" também. Com g/ml ditos ("200 gramas e meio de arroz") é ambíguo: **nunca**
+  vira 200,5 g; o item sai como quantidade não informada e a revisão pergunta. ("um litro e meio" e
+  "um quilo e meio" valem 1500 ml/g.)
 - **Quantidade depois do nome**: "arroz 200 gramas".
 - **Separação de itens**: "e", vírgula, ponto e vírgula, "+", "mais", "depois", "com" (sempre:
   "pão com ovo" = 2 itens; só "café com leite" fica junto) e um número novo depois de um item que já

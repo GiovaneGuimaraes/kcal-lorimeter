@@ -26,6 +26,12 @@ export const ExtractedItemSchema = z.object({
   quantidade: z.number().positive(),
   unidade: ExtractionUnitSchema,
   refeicao: MealKindSchema.optional(),
+  /**
+   * `false` = a pessoa NÃO disse a quantidade (ou disse uma inválida, como 0 ou negativa):
+   * `quantidade`/`unidade` são só um valor de preenchimento (1 unidade) e não podem virar gramas nem
+   * macros. A revisão exige informar o peso/porção antes de salvar. Ausente = informada.
+   */
+  quantidadeInformada: z.boolean().optional(),
 });
 export type ExtractedItem = z.infer<typeof ExtractedItemSchema>;
 

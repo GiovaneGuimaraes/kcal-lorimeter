@@ -1,6 +1,13 @@
 import type { DbHandle } from "@kcal/db";
 import type { ExtractedItem } from "@kcal/shared";
-import { createRuleExtractor, defaultFoodVocabulary, processText, reviewItem } from "../src";
+import {
+  createRuleExtractor,
+  defaultFoodVocabulary,
+  processText,
+  reviewItem,
+  TextTooLongError,
+} from "../src";
+import { RULE_EXTRACTOR_MAX_CHARS } from "../src/rules/createRuleExtractor";
 import { setupDb } from "./helpers";
 
 type Esperado = Array<[alimento: string, quantidade: number, unidade: ExtractedItem["unidade"]]>;
@@ -253,14 +260,28 @@ describe("extrator por regras + casamento com a base", () => {
   it("sem quantidade em alimento sem porção padrão: revisão pede o peso", async () => {
     const itens = await revisar("arroz feijão e bife");
     expect(itens.map((i) => i.match.kind)).toEqual(["exact", "exact", "exact"]);
-    expect(itens.map((i) => i.precisaPeso)).toEqual([true, true, true]);
+    // Sem quantidade dita: nada de gramas nem macros (nem pela porção padrão).
+    expect(itens.map((i) => i.precisaPeso)).toEqual([false, false, false]);
+    expect(itens.map((i) => i.gramas)).toEqual([undefined, undefined, undefined]);
+    expect(itens.map((i) => i.macros)).toEqual([undefined, undefined, undefined]);
   });
 
-  it("ovo e pão usam a porção padrão (unidade/fatia)", async () => {
+  it("contagem dita usa a porção padrão; item sem quantidade não soma nada", async () => {
     const [pao, ovo] = await revisar("duas fatias de pão com ovo");
     expect(pao?.match.kind).toBe("exact");
+    expect(pao?.gramas).toBe(100);
     expect(ovo?.match.kind).toBe("exact");
-    expect(ovo?.gramas).toBe(50);
+    expect(ovo?.gramas).toBeUndefined();
+    expect(ovo?.macros).toBeUndefined();
+    const [doisOvos] = await revisar("dois ovos");
+    expect(doisOvos?.gramas).toBe(100);
+  });
+
+  it.each(["0 g de arroz", "-200 g de arroz"])("%s não vira gramas nem some", async (frase) => {
+    const [arroz] = await revisar(frase);
+    expect(arroz?.match.kind).toBe("exact");
+    expect(arroz?.gramas).toBeUndefined();
+    expect(arroz?.macros).toBeUndefined();
   });
 
   it("plural e preparo: 'dois ovos mexidos' acha o ovo (candidato) e 'batata doce' acha a batata-doce", async () => {
@@ -283,5 +304,110 @@ describe("extrator por regras + casamento com a base", () => {
     );
     expect(review.itens).toHaveLength(1);
     expect(review.itens[0]?.gramas).toBe(200);
+  });
+});
+
+describe("createRuleExtractor — quantidade ausente, inválida e frações", () => {
+  const extrair = (frase: string) => createRuleExtractor().extract(frase);
+
+  it("sem quantidade dita: marca quantidadeInformada false (1 unidade só de preenchimento)", async () => {
+    expect(await extrair("arroz e bife")).toEqual([
+      { alimento: "arroz", quantidade: 1, unidade: "unidade", quantidadeInformada: false },
+      { alimento: "bife", quantidade: 1, unidade: "unidade", quantidadeInformada: false },
+    ]);
+  });
+
+  it("contagem dita NÃO é marcada (usa a porção padrão)", async () => {
+    const [um, dois] = await extrair("um pão e dois ovos");
+    expect(um).toEqual({ alimento: "pão", quantidade: 1, unidade: "unidade" });
+    expect(dois).toEqual({ alimento: "ovos", quantidade: 2, unidade: "unidade" });
+  });
+
+  it.each([
+    ["0 g de arroz", "arroz"],
+    ["zero gramas de arroz", "arroz"],
+    ["-200 g de arroz", "arroz"],
+    ["arroz -200 g", "arroz"],
+    ["0 ovos", "ovos"],
+  ])("%j: quantidade inválida → não informada, nunca 200 nem sumir", async (frase, nome) => {
+    const itens = await extrair(frase);
+    expect(itens).toHaveLength(1);
+    expect(itens[0]).toMatchObject({ alimento: nome, quantidadeInformada: false });
+  });
+
+  it("quantidade inválida não rouba o número do item seguinte", async () => {
+    const itens = await extrair("0 g de arroz e 100 g de feijão");
+    expect(itens.map((i) => [i.alimento, i.quantidade, i.quantidadeInformada])).toEqual([
+      ["arroz", 1, false],
+      ["feijão", 100, undefined],
+    ]);
+  });
+
+  it("hífen entre números não é sinal negativo", async () => {
+    const itens = await extrair("200-300 g de arroz");
+    expect(itens[0]).toMatchObject({ alimento: "arroz", quantidade: 300, unidade: "g" });
+  });
+
+  it.each([
+    ["dois pães e meio", "pães", 2.5],
+    ["um pão e meio", "pão", 1.5],
+    ["um e meio abacate", "abacate", 1.5],
+    ["três e meio abacates", "abacates", 3.5],
+    ["dois pães e meio e um ovo", "pães", 2.5],
+  ])("%j → %s %s", async (frase, nome, qtd) => {
+    const [item] = await extrair(frase);
+    expect(item).toMatchObject({ alimento: nome, quantidade: qtd, unidade: "unidade" });
+  });
+
+  it("'e meio' que abre outro item continua sendo outro item", async () => {
+    const itens = await extrair("dois pães e meio abacate");
+    expect(itens.map((i) => [i.alimento, i.quantidade])).toEqual([
+      ["pães", 2],
+      ["abacate", 0.5],
+    ]);
+  });
+
+  it("'200 gramas e meio de arroz' nunca vira 200,5 g: não informada", async () => {
+    const itens = await extrair("200 gramas e meio de arroz");
+    expect(itens).toHaveLength(1);
+    expect(itens[0]).toMatchObject({ alimento: "arroz", quantidadeInformada: false });
+  });
+
+  it("'um litro e meio' continua valendo 1500 ml", async () => {
+    expect((await extrair("um litro e meio de leite"))[0]).toMatchObject({
+      quantidade: 1500,
+      unidade: "ml",
+    });
+  });
+
+  it("'e meio' não vira 200,5 g", async () => {
+    const itens = await extrair("200 g de arroz e meio abacate");
+    expect(itens.map((i) => [i.alimento, i.quantidade, i.unidade])).toEqual([
+      ["arroz", 200, "g"],
+      ["abacate", 0.5, "unidade"],
+    ]);
+  });
+
+  it("recusa texto acima do teto com erro claro, sem varrer a entrada", async () => {
+    await expect(extrair("arroz e ".repeat(100))).rejects.toThrow(TextTooLongError);
+    await expect(extrair("a".repeat(RULE_EXTRACTOR_MAX_CHARS + 1))).rejects.toThrow(
+      /Frase muito longa/,
+    );
+    await expect(extrair("a".repeat(RULE_EXTRACTOR_MAX_CHARS))).resolves.toHaveLength(1);
+  });
+
+  it("processText propaga o erro de tamanho (a rota responde 422)", async () => {
+    const { handle, ana } = setupDb();
+    try {
+      await expect(
+        processText(
+          { db: handle.db, transcriber: null, extractor: createRuleExtractor() },
+          ana,
+          "arroz ".repeat(100),
+        ),
+      ).rejects.toThrow(TextTooLongError);
+    } finally {
+      handle.close();
+    }
   });
 });

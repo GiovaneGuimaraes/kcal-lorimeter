@@ -5,6 +5,7 @@ import {
   EmptyTranscriptError,
   processText,
   processVoice,
+  TextTooLongError,
   type VoiceDeps,
   VoiceLogNotFoundError,
   VoiceProviderError,
@@ -126,6 +127,12 @@ function indisponivel(c: Context, err: VoiceProviderUnavailableError) {
 /** Traduz os erros do voice-core em status; o resto sobe para o `onError` (500). */
 function erroDeVoz(c: Context, err: unknown) {
   if (err instanceof VoiceProviderUnavailableError) return indisponivel(c, err);
+  if (err instanceof TextTooLongError) {
+    return c.json<ErrorResponse>(
+      { erro: "Frase muito longa. Fale menos itens por vez ou digite o que comeu." },
+      422,
+    );
+  }
   if (err instanceof EmptyTranscriptError) {
     return c.json<ErrorResponse>({ erro: "Não entendi o áudio. Tente de novo." }, 422);
   }

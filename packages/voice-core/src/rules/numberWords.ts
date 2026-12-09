@@ -2,6 +2,7 @@ import type { Token } from "./types";
 
 /** [valor, categoria]: 0 = unidade/"dez..dezenove", 1 = dezena, 2 = centena. */
 const WORDS: Record<string, [number, number]> = {
+  zero: [0, 0],
   um: [1, 0],
   uma: [1, 0],
   dois: [2, 0],

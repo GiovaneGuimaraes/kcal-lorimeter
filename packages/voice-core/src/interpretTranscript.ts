@@ -1,7 +1,7 @@
 import { type Db, voiceLogs } from "@kcal/db";
 import type { ItemExtractor } from "@kcal/llm";
 import type { ExtractedItem, VoiceReview } from "@kcal/shared";
-import { VoiceProviderError } from "./errors";
+import { TextTooLongError, VoiceProviderError } from "./errors";
 import { reviewItem } from "./reviewItem";
 import type { VoiceExtractionJson, VoiceOrigem } from "./types";
 
@@ -21,6 +21,7 @@ export async function interpretTranscript(
   try {
     extraidos = await extractor.extract(transcricao);
   } catch (err) {
+    if (err instanceof TextTooLongError) throw err;
     throw new VoiceProviderError("llm", { cause: err });
   }
 

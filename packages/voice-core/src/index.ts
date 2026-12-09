@@ -2,6 +2,7 @@ export { defaultFoodVocabulary } from "./defaultFoodVocabulary";
 export { discardVoiceLog } from "./discardVoiceLog";
 export {
   EmptyTranscriptError,
+  TextTooLongError,
   VoiceLogNotFoundError,
   type VoiceProvider,
   VoiceProviderError,
