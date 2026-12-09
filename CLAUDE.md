@@ -30,13 +30,13 @@ packages/
   db/        @kcal/db        — Drizzle + better-sqlite3; createDb({path}); migrations/ versionado (pnpm --filter @kcal/db db:generate; confira o SQL: coluna nova com CHECK sai como recriação quebrada → use ADD COLUMN, ver 0001)
   nutrition-core/ @kcal/nutrition-core — funções puras de macros (gramsFromQuantity, macrosForGrams, sumMacros, formatMacros)
   energy-core/ @kcal/energy-core — meta sugerida, funções puras (idadeEm, tmbMifflin, gastoDiario, kcalAlvo com piso, pesoReferencia, dividirMacros, sugerirMeta) + constantes para "COMO CALCULAMOS"
-  stt/       @kcal/stt       — transcribe() Whisper (fetch injetado) + createFakeTranscriber
-  llm/       @kcal/llm       — createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod
+  stt/       @kcal/stt       — (desligado por padrão; só com ENABLE_AI_VOICE=1) transcribe() Whisper (fetch injetado) + createFakeTranscriber
+  llm/       @kcal/llm       — (desligado por padrão; só com ENABLE_AI_VOICE=1) createItemExtractor({client}) com Claude Haiku 5.5, saída estruturada Zod; define a interface `ItemExtractor`
   auth-core/ @kcal/auth-core — scrypt + JWT (jose v5); registerUser, authenticate, signSession, verifySession
   foods-core/ @kcal/foods-core — listFoods, createFood, updateFood, matchFood (exato → trecho → trigramas ≥ 0,5), normalizeFoodText
   goals-core/ @kcal/goals-core — setGoal, getGoalForDate (vigente ≤ data)
   profile-core/ @kcal/profile-core — getProfile, updateProfile (upsert parcial + coerência), setOnboardingState, logWeight/listWeights/latestWeight
-  voice-core/ @kcal/voice-core — processVoice/processText/discardVoiceLog; VoiceReview com precisaPeso e macros por item (nutrition-core); áudio nunca em disco
+  voice-core/ @kcal/voice-core — processText (origem `voz`/`texto`)/processVoice/discardVoiceLog; createRuleExtractor (extração por REGRAS, sem LLM, padrão) em src/rules/ — ver packages/voice-core/CLAUDE.md; VoiceReview com precisaPeso e macros por item (nutrition-core); áudio nunca em disco
   entries-core/ @kcal/entries-core — createEntry (com voiceLogId marca o voice_log como confirmado)/updateEntry/deleteEntry com snapshot, getDaySummary; PATCH só de refeição/data NÃO recalcula o snapshot
   mobile/    @kcal/mobile    — Expo SDK 58 + Expo Router (src/app/): login, cadastro, index (gravador + painel do dia), revisao, meta, lancamento, onboarding/*, perfil, sugestao; src/api (client com token em expo-secure-store), src/auth, src/profile (ProfileProvider), src/onboarding, src/voice, src/day, src/ui; metro.config.js resolve @kcal/* pela condição "source"; jest-expo + RNTL
 ```
@@ -52,8 +52,8 @@ testes em `test/`. Dependência entre packages com `workspace:*`; os packages ex
   `node-linker=hoisted` (exigência do Expo em monorepo). Lint e formatação com **Biome**.
   Testes com **Jest** (`ts-jest` no back-end, `jest-expo` no app). Validação de entrada e de
   contratos externos com **Zod**. CI no GitHub Actions: `build`, `lint`, `format:check`, `test`.
-- `packages/mobile` — app **Expo** (React Native, iOS e Android): **Expo Router**, **`expo-audio`**
-  para gravar, testes com `jest-expo` + React Native Testing Library. Builds com EAS quando chegar
+- `packages/mobile` — app **Expo** (React Native, iOS e Android): **Expo Router**, **`expo-speech-recognition`**
+  (reconhecimento de fala nativo do Android/Google, no aparelho; módulo nativo → exige development build), testes com `jest-expo` + React Native Testing Library. Builds com EAS quando chegar
   a hora (H-007). Para desenvolver: Expo Go ou development build.
 - `packages/rest-api` — HTTP fino com **Hono** sobre `@hono/node-server`. **Roda local**
   (`pnpm dev:api`); hospedagem fica para depois. Autentica, valida entrada (Zod), chama os cores e
@@ -66,6 +66,11 @@ testes em `test/`. Dependência entre packages com `workspace:*`; os packages ex
 - `packages/shared` — tipos e schemas Zod compartilhados (API ↔ app ↔ cores).
 - `packages/auth-core` — autenticação **própria**: e-mail + senha (hash com `scrypt` do Node),
   sessão por JWT (`jose`). Multiusuário desde o schema.
+- **Voz (decisão do dono, 2026-12-09): sem OpenAI e sem Anthropic.** O app usa o reconhecimento de
+  fala **nativo do Android (Google)**, no aparelho, e manda só o **texto** para `POST /voice/text`
+  (origem `voz`); o servidor extrai os itens por **regras** (`createRuleExtractor`, voice-core) e cruza
+  com o banco de alimentos. Os dois packages abaixo seguem no repo, **desligados por padrão**
+  (`ENABLE_AI_VOICE=1` + chave os liga); candidatos a remoção no `BACKLOG.md`.
 - `packages/stt` — transcrição por **API hospedada** (OpenAI Whisper, `language=pt`) atrás da
   interface `transcribe(audio) → texto`. O áudio bruto é **apagado** depois de transcrito; só o
   texto fica no `voice_logs`.
@@ -77,25 +82,25 @@ testes em `test/`. Dependência entre packages com `workspace:*`; os packages ex
 
 Módulos previstos: `auth-core`, `foods-core` (base + casamento por nome), `nutrition-core`
 (cálculo de macros, funções puras), `entries-core` (lançamentos e totais do dia), `goals-core`,
-`voice-core` (orquestra transcrição → extração → casamento), `stt` e `llm` (integrações).
+`voice-core` (orquestra texto → extração por regras → casamento), `stt` e `llm` (integrações, desligadas).
 
 ## Regras que já valem
 
-- **IA interpreta, código calcula** (ver `docs/PRODUTO.md` § Princípios). Nenhum valor nutricional
-  sai de um LLM. Cálculo de macros é função pura, testada com casos de borda (0 g, porção, arredondamento).
+- **Quem interpreta não calcula** (ver `docs/PRODUTO.md` § Princípios). A fala vira texto no
+  aparelho e o texto vira itens por regras; nenhum valor nutricional sai de IA nenhuma. Cálculo de macros é função pura, testada com casos de borda (0 g, porção, arredondamento).
 - **Isolamento por `user_id`** em toda leitura e escrita de dado da pessoa. Alimento padrão tem
   `user_id` nulo; consulta de alimentos devolve padrões + os da própria pessoa.
 - **Lançamento guarda snapshot dos macros**: editar um alimento não reescreve dias passados.
 - **Valores nutricionais**: guarde por 100 g, com arredondamento só na exibição (1 casa decimal
   para gramas, inteiro para kcal). Alimento padrão cita a **fonte** do valor.
-- **Segredos** (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `JWT_SECRET`) só em `.env` fora do git; o
+- **Segredos** (`JWT_SECRET`; `OPENAI_API_KEY`/`ANTHROPIC_API_KEY` só existem para o caminho de IA, desligado por padrão e **não necessário** para a voz) só em `.env` fora do git; o
   repo tem `.env.example`.
 - **Dado sensível não entra em arquivo versionado, PR nem commit**: áudio, transcrição ou
   lançamento real de alguém. Teste usa dado inventado.
 - Texto de interface em **pt-BR**.
-- **Mobile**: segredo (chave de STT/LLM) **nunca** vai no bundle do app — tudo que estiver no app
-  Expo, inclusive variável `EXPO_PUBLIC_*`, é público. O app fala só com a nossa API; quem chama
-  STT e LLM é o servidor.
+- **Mobile**: segredo **nunca** vai no bundle do app — tudo que estiver no app Expo, inclusive
+  variável `EXPO_PUBLIC_*`, é público. O app fala só com a nossa API e **nunca envia áudio**: só o
+  texto reconhecido pelo serviço de voz do Android.
 - **Integrações (`stt`, `llm`) nunca tocam o banco**: traduzem o mundo externo em tipos nossos e
   devolvem; quem persiste é o core. O cliente externo é **injetado** para o teste mockar.
 

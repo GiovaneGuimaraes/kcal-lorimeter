@@ -1,7 +1,9 @@
 # @kcal/mobile
 
-App Expo (SDK 58, Expo Router) do kcal-lorimeter. Fala só com a nossa API (`packages/rest-api`):
-quem chama STT e LLM é o servidor. Leia também o [`AGENTS.md`](AGENTS.md).
+App Expo (SDK 58, Expo Router) do kcal-lorimeter. Fala só com a nossa API (`packages/rest-api`).
+A voz é o **reconhecimento de fala nativo do Android (Google)**, feito no aparelho
+(`expo-speech-recognition`): o app só envia o **texto** reconhecido, nunca áudio, e não há chave de
+IA em lugar nenhum. Leia também o [`AGENTS.md`](AGENTS.md).
 
 ## Configuração
 
@@ -12,7 +14,7 @@ Copie `.env.example` para `packages/mobile/.env` (fora do git).
 | `EXPO_PUBLIC_API_URL` | `http://localhost:3000` | URL da API. **Pública**: vai no bundle. |
 
 **Toda variável `EXPO_PUBLIC_*` é embutida no app e qualquer pessoa pode ler.** Nunca coloque
-segredo nela (chave de STT/LLM, `JWT_SECRET`...).
+segredo nela (`JWT_SECRET`, qualquer chave...).
 
 Onde a API está, visto pelo app:
 
@@ -39,6 +41,11 @@ build**: um APK com o *dev client*, gerado na nuvem do EAS (`packages/mobile/eas
 build**: basta mudar `EXPO_PUBLIC_API_URL` e reiniciar o Metro. Só gere outro APK se mudar
 dependência nativa, plugin ou `app.json`.
 
+> **Novo development build necessário (módulo nativo de voz).** A voz usa `expo-speech-recognition`,
+> que é código nativo (e traz a permissão `RECORD_AUDIO` e o `<queries>` do serviço de voz do
+> Google no manifest). Um APK gerado antes desta mudança **não tem** o módulo: gere o development
+> build (passo 3 abaixo) antes de testar a voz. Se você ainda não gerou nenhum, é o primeiro.
+
 Pré-requisito: conta no Expo (já criada). Comandos executados **pelo dono**, nesta ordem:
 
 ```sh
@@ -60,7 +67,8 @@ npx eas-cli build --profile development --platform android
 Depois, a cada sessão de desenvolvimento, **com o PC e o celular no mesmo Wi-Fi**:
 
 ```sh
-# 5a. API escutando na rede (na raiz; o .env da raiz precisa de JWT_SECRET)
+# 5a. API escutando na rede (volte à RAIZ do repo antes: cd ../.. se estiver em packages/mobile;
+#     o .env da raiz precisa de JWT_SECRET — NÃO precisa de OPENAI_API_KEY nem ANTHROPIC_API_KEY)
 #     PowerShell:
 $env:HOST = "0.0.0.0"; pnpm dev:api
 #     (ou ponha HOST=0.0.0.0 no .env da raiz)
@@ -80,6 +88,10 @@ $env:EXPO_PUBLIC_API_URL = "http://<IP>:3000"; pnpm --filter @kcal/mobile start
 
 # 7. No celular, abra o app instalado ("kcal-lorimeter"): ele lista o servidor Metro da rede
 #    (ou escaneie o QR do terminal). Depois de mudar a URL, reinicie com cache limpo: start -c
+
+# 8. Voz (primeira vez): toque em "TOQUE E FALE" e, no aviso do Android, PERMITA o microfone.
+#    O aparelho precisa do app "Google" (serviço de voz) instalado e atualizado, idioma de voz
+#    Português (Brasil) disponível e internet (o reconhecimento padrão do Google usa a rede).
 ```
 
 Notas:
@@ -89,9 +101,18 @@ Notas:
   em `src/debug/AndroidManifest.xml`). O perfil `preview` é *release* (bloquearia HTTP), então o
   `app.config.js` liga `usesCleartextTraffic` via `expo-build-properties` **só** em `development` e
   `preview`; `production` nunca libera (exigirá HTTPS).
-- **Voz**: gravar e transcrever exige, no `.env` da **API** (não do app), `OPENAI_API_KEY`
-  (transcrição) e `ANTHROPIC_API_KEY` (extração dos itens). Sem elas `POST /voice` responde 503;
-  login, meta e lançamento manual funcionam sem. Chaves **nunca** vão em `EXPO_PUBLIC_*`.
+- **Voz**: **sem chaves de IA.** O Android (Google) reconhece a fala em pt-BR no aparelho, o app
+  mostra o texto parcial ao vivo e, ao parar, manda só o texto para `POST /voice/text` (origem
+  `voz`); a API extrai os itens por regras (`packages/voice-core/CLAUDE.md`) e a tela de revisão
+  continua antes de salvar. O áudio pode ir ao Google (serviço do Android), não a nós. Erros tratados:
+  permissão negada (com atalho para as configurações), serviço de voz indisponível, sem internet,
+  silêncio, nada reconhecido e limite de 60 s. **Não dá para testar a fala no emulador/CI**: o
+  roteiro de teste no aparelho está em `docs/multi-agent/TODO-HUMAN.md` (H-023).
+- **Cleartext HTTP**: o liga/desliga é a variável `KCAL_ALLOW_CLEARTEXT`, definida no `env` dos
+  perfis `development` e `preview` do `eas.json` (`EAS_BUILD_PROFILE` fica só de plano B no
+  `app.config.js`). `production` não define: sem HTTP. Conferir:
+  `KCAL_ALLOW_CLEARTEXT=1 npx expo prebuild --platform android --no-install` → manifest com
+  `usesCleartextTraffic="true"`; sem a variável → sem ele (apague `android/` depois; é ignorado pelo git).
 - `HOST=0.0.0.0` expõe a API a toda a rede local, sem HTTPS: use só em rede confiável. O padrão
   é `127.0.0.1`.
 - Build no EAS em monorepo pnpm: o EAS envia o repositório inteiro e roda `pnpm install` na raiz
@@ -112,7 +133,7 @@ npx expo-doctor                    # (dentro de packages/mobile)
 |---|---|
 | `src/app/_layout.tsx` | Providers + gate de autenticação (`Stack.Protected`): sem sessão → `/login` |
 | `src/app/login.tsx`, `cadastro.tsx` | Entrar / criar conta (validação com os schemas do `@kcal/shared`) |
-| `src/app/index.tsx` | Tela inicial: gravar (até 60 s) ou digitar → `POST /voice` / `POST /voice/text`; abaixo, o painel do dia |
+| `src/app/index.tsx` | Tela inicial: falar (reconhecimento do aparelho, até 60 s, texto parcial ao vivo) ou digitar → `POST /voice/text` (origem `voz`/`texto`); abaixo, o painel do dia |
 | `src/app/revisao.tsx` | Revisão: troca/busca/cadastra alimento, quantidade, refeição → `POST /entries` por item; ou descarta |
 | `src/app/meta.tsx` | Meta diária: `GET /goals?data=` + `PUT /goals` (vale a partir de hoje) |
 | `src/app/lancamento.tsx` | Lançamento manual: `GET /foods?q=` → `POST /entries` (origem `manual`) |
@@ -120,7 +141,7 @@ npx expo-doctor                    # (dentro de packages/mobile)
 | `src/auth/session.tsx` | Sessão (`token` + `user`) no `expo-secure-store` |
 | `src/day/` | Painel do dia (`GET /days/:data`, setas de dia, editar/apagar lançamento) e datas locais |
 | `src/ui/format.ts` | Números na tela: kcal inteiro, gramas com 1 casa (arredondamento do `@kcal/nutrition-core`) |
-| `src/voice/` | Gravador (`expo-audio`) e a revisão em memória entre telas |
+| `src/voice/` | `use-speech-recognizer.ts` (`expo-speech-recognition`, pt-BR), dicas `contextual-strings.ts` e a revisão em memória entre telas |
 
 O `@kcal/shared` e o `@kcal/nutrition-core` são resolvidos pelo código-fonte (`src`), sem
 `pnpm build`: condição `source` no

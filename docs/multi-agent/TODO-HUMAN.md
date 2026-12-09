@@ -26,6 +26,24 @@
 
 ## Abertos
 
+### [2026-12-09] H-023 — Gerar o development build com voz nativa e testar a fala no aparelho
+- **Origem**: executor (voz nativa sem OpenAI/Anthropic)
+- **Bloqueia**: nada no código (testes e `expo export` verdes) — mas **ninguém testou a fala num aparelho**: o reconhecimento é nativo do Android e não roda em CI, emulador sem Google nem no web.
+- **Pergunta**: (1) `expo-speech-recognition` é módulo **nativo**: gere o development build **depois** desta PR (passo 3 de `packages/mobile/README.md` § "Rodar no celular"; você ainda não gerou nenhum, então é o primeiro) e instale o APK; (2) suba a API (`HOST=0.0.0.0`, só `JWT_SECRET` no `.env`, **sem** chaves de IA) e o Metro; (3) no celular, permita o microfone e confirme que o app **Google** está instalado/atualizado; (4) teste, tocando em "TOQUE E FALE" e depois em "TOQUE PARA PARAR":
+  1. Diga **"200 gramas de arroz, 150 de frango grelhado e um scoop de whey"** → o texto aparece ao vivo; na revisão: *Arroz branco cozido 200 g*, *Peito de frango grelhado 150 g*, *Whey protein 1 scoop = 30 g* (macros calculados).
+  2. Diga **"no almoço comi duas fatias de pão com ovo"** → refeição *Almoço* já selecionada; *Pão francês* 2 fatias (o app usa a porção padrão do pão, 50 g por fatia/unidade: confira o peso na revisão; pode vir como candidatos para você escolher) e *Ovo cozido* 1 unidade.
+  3. Diga **"arroz feijão e bife"** (sem quantidades) → 3 itens (*arroz*, *feijão*, *bife*), cada um pedindo o peso na revisão; nada é salvo sem você confirmar.
+  Também vale: tocar e ficar em silêncio (esperado: "Não ouvi nada…"), negar a permissão (esperado: orientação + "Abrir configurações") e ligar o modo avião (esperado: aviso de que precisa de internet).
+- **Recomendação**: anotar aqui (ou na PR) o que o Google escreveu de errado (ex.: "escopo", "duzentas"): cada frase vira caso de teste em `packages/voice-core/test/rules.test.ts`.
+- **Resposta do humano**: _(preencher)_
+
+### [2026-12-09] H-024 — Política de privacidade: o áudio pode ir ao Google
+- **Origem**: executor (voz nativa)
+- **Bloqueia**: publicar o app para outras pessoas (não bloqueia uso pessoal).
+- **Pergunta**: o reconhecimento padrão do Android (serviço do app Google) pode enviar o áudio aos servidores do Google; nós só recebemos o texto. Para uso só seu isso é aceitável? Para distribuir a outras pessoas, a política de privacidade (e o formulário de segurança de dados da Play Store) precisa dizer isso. A tela de voz já mostra um aviso curto. Opção mais privada: forçar reconhecimento **no aparelho** (`requiresOnDeviceRecognition`), que exige o pacote de voz offline do pt-BR baixado e Android 13+ para as dicas de vocabulário — qualidade e disponibilidade variam.
+- **Recomendação**: manter o padrão (rede do Google, melhor qualidade) por enquanto, redigir a política antes de abrir para terceiros e reavaliar o modo offline depois do teste da H-023.
+- **Resposta do humano**: _(preencher)_
+
 ### [2026-12-08] H-015 — Rodar o app no celular Android (development build): ações do dono
 - **Origem**: orquestrador (preparação do EAS)
 - **Bloqueia**: nada — o repo já está pronto; só o dono tem login/conta/rede.
@@ -34,7 +52,7 @@
   2. `npx eas-cli init` dentro de `packages/mobile` e commitar o `extra.eas.projectId`/`owner` que ele grava no `app.json`;
   3. `npx eas-cli build --profile development --platform android` (ou painel do Expo com base directory `packages/mobile`), instalar o APK;
   4. liberar no firewall do Windows as portas 3000 (API) e 8081 (Metro), com rede Wi-Fi "Privada" e PC e celular na mesma rede;
-  5. colocar no `.env` da raiz `OPENAI_API_KEY` (STT) e `ANTHROPIC_API_KEY` (LLM) para a voz funcionar, além de `JWT_SECRET`; subir a API com `HOST=0.0.0.0`.
+  5. colocar no `.env` da raiz só `JWT_SECRET` (a voz **não** precisa mais de `OPENAI_API_KEY` nem `ANTHROPIC_API_KEY`, ver H-023); subir a API com `HOST=0.0.0.0`.
 - **Recomendação**: seguir a ordem; nunca colocar chave em `EXPO_PUBLIC_*`.
 - **Resposta do humano**: _(preencher)_
 
@@ -103,8 +121,8 @@
 
 ### [2026-11-12] H-008 — Chaves de API para testar voz de verdade
 - **Origem**: orquestrador
-- **Bloqueia**: nada no código (STT e LLM são mockados nos testes). Bloqueia só o teste **real**
-  do lançamento por voz no aparelho.
+- **Bloqueia**: nada. **Obsoleta desde 2026-12-09**: a voz não usa mais OpenAI nem Anthropic (veja
+  H-023); as chaves só importam se você ligar `ENABLE_AI_VOICE=1`. Pode ser respondida com "ok" e movida.
 - **Pergunta**: crie um `.env` na raiz (a partir do `.env.example`) com `OPENAI_API_KEY`
   (transcrição Whisper) e `ANTHROPIC_API_KEY` (extração com Claude Haiku 5.5). Ambas as contas
   são pagas por uso; áudios de 10–30 s e prompts curtos custam centavos por mês.

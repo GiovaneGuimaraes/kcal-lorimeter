@@ -13,8 +13,8 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 
 ## Proposta
 
-1. A pessoa **grava um áudio** dizendo o que comeu: alimento, quantidade e, se quiser, a refeição.
-2. O app **transcreve** o áudio e **extrai os itens** (alimento + quantidade + unidade).
+1. A pessoa **fala** o que comeu: alimento, quantidade e, se quiser, a refeição.
+2. O **reconhecimento de fala do próprio Android (Google)**, feito no aparelho, transforma a fala em texto; um **analisador por regras** (sem LLM) extrai os itens (alimento + quantidade + unidade).
 3. Cada item é **casado com um alimento do banco** (padrão do app ou criado pela própria pessoa).
 4. A pessoa **confere e confirma** a lista antes de salvar: corrige um item, remove outro ou cria
    um alimento que o app não conhece.
@@ -22,9 +22,10 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 
 ## Princípios (valem para toda tarefa)
 
-- **IA interpreta, código calcula.** O modelo de linguagem só transforma fala em
-  `{alimento, quantidade, unidade}`. Kcal e macros vêm **sempre** do banco, multiplicados por uma
-  função pura (`macros_por_100g × gramas / 100`). O modelo **nunca inventa** valor nutricional.
+- **Quem interpreta não calcula.** Desde 2026-12-09 (decisão do dono) não há IA generativa no
+  fluxo: o texto reconhecido vira `{alimento, quantidade, unidade}` por **regras** e é cruzado com o
+  banco de alimentos. Kcal e macros vêm **sempre** do banco, multiplicados por uma função pura
+  (`macros_por_100g × gramas / 100`). Nada **inventa** valor nutricional.
 - **Nada é salvo sem confirmação.** A transcrição e a extração erram ("cem" vs "sem", "frango" vs
   "frango empanado"). A tela de revisão é parte do fluxo principal, não um detalhe.
 - **Alimento desconhecido vira cadastro, não chute.** Se o item não casa com nada, o app pede para a
@@ -32,8 +33,9 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
   próxima vez.
 - **Digitar é sempre uma alternativa.** Todo lançamento por voz também pode ser feito por texto ou
   manualmente (o áudio pode falhar, o lugar pode ser barulhento).
-- **Dado de saúde é sensível.** O áudio bruto não precisa ser guardado depois de transcrito
-  (decisão em `TODO-HUMAN.md`); dados de uma pessoa nunca aparecem para outra.
+- **Dado de saúde é sensível.** O app nunca grava nem envia áudio ao nosso servidor: só recebe o
+  texto reconhecido. O reconhecimento é do serviço de voz do Android/Google (o áudio pode ir ao
+  Google; política de privacidade em `TODO-HUMAN.md`). Dados de uma pessoa nunca aparecem para outra.
 
 ## Funcionalidades
 
@@ -45,7 +47,7 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 | F2 | Meta diária (sugerida ou manual) | Kcal + gramas de proteína, carboidrato e gordura. O app **sugere** uma meta calculada a partir do perfil (F9); a pessoa confirma ou edita. Sempre editável; meta manual abaixo do piso de segurança é permitida, com aviso neutro. |
 | F3 | Base de alimentos padrão | Pré-carregada com os mais comuns (arroz, feijão, frango, ovo, batata, batata-doce, aveia, banana, whey…), macros por 100 g, com a fonte de cada valor. |
 | F4 | Alimentos da pessoa | Ela cadastra o próprio alimento (nome, apelidos, macros por 100 g ou por porção). Visível só para ela. |
-| F5 | Lançamento por voz | Gravar → transcrever → extrair itens → casar com alimentos → tela de revisão → salvar. |
+| F5 | Lançamento por voz | Falar → reconhecimento nativo do Android (texto no aparelho) → extração por regras → casar com alimentos → tela de revisão → salvar. |
 | F6 | Lançamento por texto/manual | Mesma tela de revisão, entrada digitada ou busca de alimento. |
 | F7 | Painel do dia | Total consumido × meta (kcal e macros), lista de lançamentos agrupada por refeição, editar/apagar lançamento. |
 | F8 | Histórico | Navegar entre dias. |
@@ -60,10 +62,10 @@ para alimento desconhecido a partir de tabela oficial, exportar dados.
 ## Fluxo do lançamento por voz
 
 ```
-[gravar áudio] ──► [upload] ──► [transcrição (STT)] ──► texto
-                                                          │
+[falar] ──► [reconhecimento de fala do Android (Google), no aparelho, pt-BR] ──► texto
+                                                          │   (só o texto vai à nossa API)
                                                           ▼
-                                    [extração (LLM, saída estruturada)]
+                                    [extração por regras, sem LLM — voice-core]
                                     [{ "alimento": "arroz branco cozido",
                                        "quantidade": 200, "unidade": "g" }, …]
                                                           │
@@ -82,6 +84,13 @@ para alimento desconhecido a partir de tabela oficial, exportar dados.
                                                    ▼
                                            [painel do dia]
 ```
+
+**Extração por regras**: entende números em dígitos e por extenso ("duzentos", "cento e vinte",
+"meio", "um e meio"), g/kg/ml/l, scoop, colher, fatia, xícara, concha, contagem direta ("2 ovos"),
+separa itens por "e", vírgula, "mais" e "com", ignora verbos e enchimento e reconhece a refeição
+dita. Sem quantidade dita, o item vem como 1 porção a confirmar. O que entende e o que não
+entende: `packages/voice-core/CLAUDE.md`. O caminho com IA (Whisper + Claude) continua no repo,
+desligado, e só liga por `ENABLE_AI_VOICE=1` no servidor.
 
 **Snapshot dos macros no lançamento**: o lançamento guarda os valores calculados no momento em que
 foi salvo. Se a pessoa editar o alimento depois, os dias passados não mudam.

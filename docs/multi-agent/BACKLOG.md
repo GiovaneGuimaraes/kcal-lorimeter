@@ -17,6 +17,14 @@ Funcionalidades F1–F8 de [`docs/PRODUTO.md`](../PRODUTO.md). MVP e visual D na
 | T-015 | **Deploy da API** | alta | decisão de hospedagem (fora do escopo agora) |
 | T-016 | **Distribuição do app**: `eas.json` com perfis, build interno | média | H-007 |
 
+## Achados da voz nativa (2026-12-09)
+
+- **Remover `packages/stt` e `packages/llm`** (e `POST /voice`, `processVoice`, `ENABLE_AI_VOICE`): ficam desligados por padrão; candidatos a limpeza quando o dono confirmar que não vai voltar à IA (depois de H-023). A interface `ItemExtractor` teria de migrar para `@kcal/shared` ou `voice-core`. Média.
+- **`contextualStrings` com os alimentos da própria pessoa** (`GET /foods`) além da lista fixa em `src/voice/contextual-strings.ts`; só vale no Android 13+. Baixa.
+- **Vocabulário do separador de nomes colados com os alimentos da pessoa** ("arroz meu-prato"): hoje só os padrão. Baixa.
+- **Ceia** como refeição (o contrato do `MealKind` só tem 4) e colher de sopa × chá com porções diferentes. Baixa; depende de decisão de produto.
+- **Modo reconhecimento offline** (`requiresOnDeviceRecognition`) como opção no perfil (privacidade, H-024). Baixa.
+
 ## Achados do onboarding (onda 2, 2026-11-30)
 
 - **Voltar do Android durante gravação** no passo 6 e em `/sugestao`: o "←" é bloqueado, o voltar do sistema não (`BackHandler`). Baixa.

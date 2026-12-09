@@ -12,14 +12,16 @@ ambiente têm precedência.
 | `JWT_SECRET` | — | Obrigatória, **mínimo 32 caracteres**. Sem ela a API não sobe. |
 | `DB_PATH` | `data/kcal.sqlite` | Caminho relativo é resolvido a partir da raiz do repo; a pasta é criada se faltar. |
 | `PORT` | `3000` | |
-| `HOST` | `127.0.0.1` | Interface em que escuta. Padrão: só esta máquina. `0.0.0.0` abre para a rede local (celular no mesmo Wi-Fi); a API não tem HTTPS, então não exponha fora de uma rede confiável. |
-| `OPENAI_API_KEY` | — | Opcional. Transcrição (STT). Sem ela, `POST /voice` responde 503. |
-| `ANTHROPIC_API_KEY` | — | Opcional. Extração (LLM). Sem ela, `POST /voice` e `POST /voice/text` respondem 503. |
+| `HOST` | `127.0.0.1` | Interface em que escuta. Aceita um IP (`127.0.0.1`, `0.0.0.0`, `::1`...) ou `localhost`; vazio = padrão; qualquer outra coisa (`abc`, `http://...`, `ip:porta`) faz a API recusar subir, com mensagem clara. Padrão: só esta máquina. `0.0.0.0` abre para a rede local (celular no mesmo Wi-Fi); a API não tem HTTPS, então não exponha fora de uma rede confiável. **Atenção**: com `127.0.0.1` a API só atende IPv4; um cliente que resolva `localhost` para `::1` (IPv6) não conecta — use `http://127.0.0.1:3000` ou `HOST=::`/`localhost`. |
+| `ENABLE_AI_VOICE` | desligado | `1`/`true` liga o caminho antigo com IA: `POST /voice` (áudio → Whisper) e extração com Claude, **se** as chaves abaixo existirem. Padrão: sem IA e sem chave nenhuma — o app manda o texto reconhecido no aparelho para `POST /voice/text` e o extrator é por regras. |
+| `OPENAI_API_KEY` | — | **Não necessária.** Só vale com `ENABLE_AI_VOICE=1`: liga `POST /voice` (STT). Sem isso, `POST /voice` responde 503. |
+| `ANTHROPIC_API_KEY` | — | **Não necessária.** Só vale com `ENABLE_AI_VOICE=1`: troca o extrator por regras pelo LLM. Com a flag desligada é ignorada (a API avisa no log). |
 
 Gerar um segredo: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 
 ```sh
-pnpm dev:api   # da raiz; ou: pnpm --filter @kcal/rest-api dev
+# execute na RAIZ do repositório (se estiver em packages/mobile, faça `cd ../..` antes):
+pnpm dev:api   # ou, de qualquer pasta: pnpm --filter @kcal/rest-api dev
 ```
 
 ## Endpoints
@@ -33,8 +35,8 @@ credenciais inválidas), 404, 409 (e-mail já cadastrado), 500 (sem detalhes int
 | `POST /auth/register` | `{ email, nome (1–80), senha (mín. 8) }` | `201 { token, user: { id, email, nome } }` |
 | `POST /auth/login` | `{ email, senha }` | `200 { token, user: { id, email, nome } }` |
 | `GET /me` | — (header `Authorization: Bearer <token>`) | `200 { id, email, nome }` |
-| `POST /voice` | multipart, campo `audio` (`audio/*`, ≤ 5 MB) | `200 VoiceReview`; 400 (não é áudio), 413 (grande), 422 (não entendeu), 502 (STT/LLM falhou), 503 (sem chave) |
-| `POST /voice/text` | `{ texto (1–500) }` | `200 VoiceReview`; 422, 502, 503 como acima |
+| `POST /voice` | multipart, campo `audio` (`audio/*`, ≤ 5 MB). **Desligado por padrão** (o app não envia áudio): só com `ENABLE_AI_VOICE=1` + `OPENAI_API_KEY` | `200 VoiceReview`; 400 (não é áudio), 413 (grande), 422 (não entendeu), 502 (STT/LLM falhou), 503 (desligado/sem chave) |
+| `POST /voice/text` | `{ texto (1–500), origem? ("voz" | "texto", padrão "texto") }` — `voz` quando o texto veio do reconhecimento de fala do aparelho | `200 VoiceReview` (extração por regras); 400 (corpo inválido), 422 (texto vazio), 502, 503 |
 | `POST /voice/:id/discard` | — | `204`; 404 se não for da pessoa ou não estiver pendente |
 
 O áudio só passa pela memória do servidor (vai para o STT e é descartado): não é gravado em disco
