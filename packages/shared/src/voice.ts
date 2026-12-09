@@ -34,8 +34,18 @@ export type VoiceReview = z.infer<typeof VoiceReviewSchema>;
 /** Tamanho máximo do texto digitado em `POST /voice/text`. */
 export const VOICE_TEXT_MAX_LENGTH = 500;
 
-/** Body de `POST /voice/text`. Mensagens em pt-BR: vão direto para a pessoa. */
+/** Origem da frase: `voz` = reconhecimento de fala do aparelho; `texto` = digitada (padrão). */
+export const VoiceTextOrigemSchema = z.enum(["voz", "texto"], {
+  error: "Origem inválida (use voz ou texto)",
+});
+export type VoiceTextOrigem = z.infer<typeof VoiceTextOrigemSchema>;
+
+/**
+ * Body de `POST /voice/text`. `origem` é opcional (padrão `texto`): o app manda `voz` quando o texto
+ * veio do reconhecimento de fala do aparelho. Mensagens em pt-BR: vão direto para a pessoa.
+ */
 export const VoiceTextBodySchema = z.object({
+  origem: VoiceTextOrigemSchema.optional(),
   texto: z
     .string({ error: "Texto é obrigatório" })
     .trim()

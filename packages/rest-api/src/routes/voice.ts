@@ -27,12 +27,13 @@ const ERRO_AUDIO_GRANDE = "Áudio muito grande (máximo 5 MB)";
 
 /**
  * Lançamento por voz/texto da pessoa logada (todas as rotas exigem `requireUser`):
- * - `POST /voice` — multipart com o campo `audio` (≤ 5 MB, `audio/*`) → `VoiceReview`;
- * - `POST /voice/text` — `{ texto }` (1–500) → `VoiceReview`;
+ * - `POST /voice` — (só com `ENABLE_AI_VOICE` e chave de STT; o app não usa mais) multipart com o campo `audio` (≤ 5 MB, `audio/*`) → `VoiceReview`;
+ * - `POST /voice/text` — `{ texto, origem? }` (texto 1–500; origem `voz`|`texto`, padrão `texto`) → `VoiceReview`.
+ *   É o caminho do app: o texto vem do reconhecimento de fala do aparelho ou digitado;
  * - `POST /voice/:id/discard` — descarta a revisão pendente → 204.
  *
  * O áudio só passa pela memória: vai do corpo da requisição para o STT e não é gravado em disco
- * nem no banco. Sem chave de STT/LLM no servidor → 503.
+ * nem no banco. `POST /voice` sem STT configurado → 503.
  */
 export function voiceRoutes({ db, jwtSecret, voice }: AppDeps): Hono<AuthedEnv> {
   const deps: VoiceDeps = {
@@ -91,7 +92,9 @@ export function voiceRoutes({ db, jwtSecret, voice }: AppDeps): Hono<AuthedEnv> 
     const body = await parseBody(c, VoiceTextBodySchema);
     if (!body.ok) return c.json<ErrorResponse>({ erro: body.erro }, 400);
     try {
-      return c.json<VoiceReview>(await processText(deps, c.get("userId"), body.data.texto));
+      return c.json<VoiceReview>(
+        await processText(deps, c.get("userId"), body.data.texto, body.data.origem),
+      );
     } catch (err) {
       return erroDeVoz(c, err);
     }
@@ -115,7 +118,7 @@ export function voiceRoutes({ db, jwtSecret, voice }: AppDeps): Hono<AuthedEnv> 
 function indisponivel(c: Context, err: VoiceProviderUnavailableError) {
   const erro =
     err.provider === "stt"
-      ? "Lançamento por voz indisponível: transcrição não configurada no servidor."
+      ? "Envio de áudio indisponível: o app usa o reconhecimento de fala do aparelho."
       : "Interpretação indisponível: extração não configurada no servidor.";
   return c.json<ErrorResponse>({ erro }, 503);
 }

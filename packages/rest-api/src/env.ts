@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { isIP } from "node:net";
 import path from "node:path";
 import { z } from "zod";
 
@@ -7,6 +8,8 @@ export const MIN_JWT_SECRET_LENGTH = 32;
 
 /** Variável definida mas vazia (`PORT=` no `.env`) conta como ausente. */
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
+const HOST_ERROR = "HOST deve ser um endereço IP (ex.: 127.0.0.1 ou 0.0.0.0) ou localhost";
 
 const PORT_ERROR = "PORT deve ser um número inteiro entre 1 e 65535";
 
@@ -18,7 +21,14 @@ const EnvSchema = z.object({
       error: `JWT_SECRET precisa ter pelo menos ${MIN_JWT_SECRET_LENGTH} caracteres`,
     }),
   ),
-  HOST: z.preprocess(emptyToUndefined, z.string().trim().default("127.0.0.1")),
+  HOST: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .refine((h) => h === "localhost" || isIP(h) !== 0, { error: HOST_ERROR })
+      .default("127.0.0.1"),
+  ),
   PORT: z.preprocess(
     emptyToUndefined,
     z.coerce
@@ -27,6 +37,17 @@ const EnvSchema = z.object({
       .min(1, { error: PORT_ERROR })
       .max(65535, { error: PORT_ERROR })
       .default(3000),
+  ),
+  ENABLE_AI_VOICE: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .refine((v) => ["1", "true", "0", "false"].includes(v), {
+        error: "ENABLE_AI_VOICE deve ser 1/true ou 0/false",
+      })
+      .optional(),
   ),
   OPENAI_API_KEY: z.preprocess(emptyToUndefined, z.string().trim().optional()),
   ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().trim().optional()),
@@ -39,9 +60,15 @@ export interface ServerEnv {
   port: number;
   /** Interface de rede em que escuta. Padrão `127.0.0.1` (só esta máquina); `0.0.0.0` abre para a rede local. */
   host: string;
-  /** Chave do STT (OpenAI). Opcional: sem ela, `POST /voice` responde 503. */
+  /**
+   * Liga o caminho antigo com IA (STT OpenAI em `POST /voice` + extração Claude), se as chaves
+   * existirem. Desligado por padrão: o lançamento por voz usa o reconhecimento do aparelho e o
+   * extrator por regras, sem chave nenhuma.
+   */
+  enableAiVoice: boolean;
+  /** Chave do STT (OpenAI). Só vale com `ENABLE_AI_VOICE`; sem ela, `POST /voice` responde 503. */
   openaiApiKey?: string;
-  /** Chave da extração (Anthropic). Opcional: sem ela, `/voice` e `/voice/text` respondem 503. */
+  /** Chave da extração (Anthropic). Só vale com `ENABLE_AI_VOICE`; sem ela, o extrator por regras. */
   anthropicApiKey?: string;
 }
 
@@ -61,13 +88,15 @@ export function loadEnv(env: NodeJS.ProcessEnv, baseDir: string): ServerEnv {
     throw new InvalidEnvError(`Configuração inválida da rest-api:\n${msgs}`);
   }
 
-  const { DB_PATH, HOST, JWT_SECRET, PORT, OPENAI_API_KEY, ANTHROPIC_API_KEY } = parsed.data;
+  const { DB_PATH, HOST, JWT_SECRET, PORT, ENABLE_AI_VOICE, OPENAI_API_KEY, ANTHROPIC_API_KEY } =
+    parsed.data;
   const dbPath = DB_PATH === ":memory:" ? DB_PATH : path.resolve(baseDir, DB_PATH);
   return {
     dbPath,
     jwtSecret: JWT_SECRET,
     host: HOST,
     port: PORT,
+    enableAiVoice: ENABLE_AI_VOICE === "1" || ENABLE_AI_VOICE === "true",
     ...(OPENAI_API_KEY ? { openaiApiKey: OPENAI_API_KEY } : {}),
     ...(ANTHROPIC_API_KEY ? { anthropicApiKey: ANTHROPIC_API_KEY } : {}),
   };

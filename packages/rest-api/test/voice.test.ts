@@ -128,7 +128,7 @@ describe("/voice", () => {
       const res = await enviarAudio(formComAudio());
       expect(res.status).toBe(503);
       expect(await res.json()).toEqual({
-        erro: "Lançamento por voz indisponível: transcrição não configurada no servidor.",
+        erro: "Envio de áudio indisponível: o app usa o reconhecimento de fala do aparelho.",
       });
     });
 
@@ -262,7 +262,20 @@ describe("/voice", () => {
       expect(logs()[0]?.extracaoJson).toEqual({ origem: "texto", itens: TRES_ITENS });
     });
 
-    it("sem chave do LLM → 503", async () => {
+    it("origem voz no corpo → extracao_json grava origem voz", async () => {
+      await comFakes({ transcriber: null });
+      const res = await enviarTexto({ texto: "200 g de arroz", origem: "voz" });
+      expect(res.status).toBe(200);
+      expect(logs()[0]?.extracaoJson).toMatchObject({ origem: "voz" });
+    });
+
+    it("origem inválida → 400", async () => {
+      await comFakes({ transcriber: null });
+      const res = await enviarTexto({ texto: "arroz", origem: "manual" });
+      expect(res.status).toBe(400);
+    });
+
+    it("sem extrator (deps sem voice) → 503", async () => {
       await montar();
       const res = await enviarTexto({ texto: "arroz" });
       expect(res.status).toBe(503);
