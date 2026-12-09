@@ -68,8 +68,6 @@ type RequestOptions<T> = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Corpo JSON. */
   json?: unknown;
-  /** Corpo multipart (o `Content-Type` com boundary é posto pelo fetch). */
-  form?: FormData;
   /** Schema da resposta de sucesso: resposta fora do contrato vira `ApiError`. */
   schema?: ResponseSchema<T>;
 };
@@ -86,10 +84,8 @@ export async function apiRequest<T = void>(
   const sentToken = authToken;
   if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
 
-  let body: string | FormData | undefined;
-  if (options.form) {
-    body = options.form;
-  } else if (options.json !== undefined) {
+  let body: string | undefined;
+  if (options.json !== undefined) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(options.json);
   }

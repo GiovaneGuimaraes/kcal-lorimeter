@@ -30,6 +30,8 @@ jest.mock("expo-router", () => ({
 const emit = (Speech as unknown as { __emit(name: string, payload?: unknown): void }).__emit;
 const mod = jest.mocked(Speech.ExpoSpeechRecognitionModule);
 
+type PermissaoResposta = Awaited<ReturnType<typeof mod.requestPermissionsAsync>>;
+
 const permissao = (granted: boolean, canAskAgain = true) =>
   mod.requestPermissionsAsync.mockResolvedValue({
     granted,
@@ -294,5 +296,63 @@ describe("Lançamento por voz (reconhecimento do aparelho)", () => {
     await screen.unmount();
 
     expect(mod.abort).toHaveBeenCalled();
+  });
+
+  it("duplo toque enquanto pede a permissão pede uma vez só e inicia uma vez só", async () => {
+    let liberar: (v: PermissaoResposta) => void = () => {};
+    mod.requestPermissionsAsync.mockReturnValue(
+      new Promise((resolve) => {
+        liberar = resolve;
+      }) as ReturnType<typeof mod.requestPermissionsAsync>,
+    );
+    dayFetch(mockFetch());
+    await renderHome();
+    const user = userEvent.setup();
+
+    const botao = screen.getByRole("button", { name: "Toque e fale" });
+    await user.press(botao);
+    await user.press(botao);
+    expect(mod.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+
+    await act(async () =>
+      liberar({
+        granted: true,
+        canAskAgain: true,
+        status: "granted",
+        expires: "never",
+      } as PermissaoResposta),
+    );
+    await waitFor(() => expect(mod.start).toHaveBeenCalledTimes(1));
+  });
+
+  it("tela desmontada enquanto pede a permissão: não inicia o reconhecimento", async () => {
+    let liberar: (v: PermissaoResposta) => void = () => {};
+    mod.requestPermissionsAsync.mockReturnValue(
+      new Promise((resolve) => {
+        liberar = resolve;
+      }) as ReturnType<typeof mod.requestPermissionsAsync>,
+    );
+    const erros = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      dayFetch(mockFetch());
+      await renderHome();
+      await userEvent.setup().press(screen.getByRole("button", { name: "Toque e fale" }));
+      await waitFor(() => expect(mod.requestPermissionsAsync).toHaveBeenCalled());
+
+      await screen.unmount();
+      await act(async () =>
+        liberar({
+          granted: true,
+          canAskAgain: true,
+          status: "granted",
+          expires: "never",
+        } as PermissaoResposta),
+      );
+
+      expect(mod.start).not.toHaveBeenCalled();
+      expect(erros).not.toHaveBeenCalled();
+    } finally {
+      erros.mockRestore();
+    }
   });
 });

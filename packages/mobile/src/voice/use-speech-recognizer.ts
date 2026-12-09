@@ -71,6 +71,9 @@ export function useSpeechRecognizer(onText: (texto: string) => void) {
   const partial = useRef("");
   const failed = useRef(false);
   const active = useRef(false);
+  /** Pedindo a permissão: um segundo toque nesse intervalo não faz nada. */
+  const requesting = useRef(false);
+  const mounted = useRef(true);
   const graceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onTextRef = useRef(onText);
   onTextRef.current = onText;
@@ -136,13 +139,25 @@ export function useSpeechRecognizer(onText: (texto: string) => void) {
   useSpeechRecognitionEvent("end", finish);
 
   const start = useCallback(async () => {
-    if (active.current) return;
+    if (active.current || requesting.current) return;
+    requesting.current = true;
     setError(null);
     if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
+      requesting.current = false;
       setError(SERVICE_UNAVAILABLE_MESSAGE);
       return;
     }
-    const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    let perm: Awaited<ReturnType<typeof ExpoSpeechRecognitionModule.requestPermissionsAsync>>;
+    try {
+      perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    } catch {
+      if (mounted.current) setError(GENERIC_SPEECH_MESSAGE);
+      return;
+    } finally {
+      requesting.current = false;
+    }
+    // A tela saiu enquanto o aparelho perguntava a permissão: não inicia nem mexe no estado.
+    if (!mounted.current) return;
     if (!perm.granted) {
       setPermission("denied");
       setCanAskAgain(perm.canAskAgain);
@@ -196,8 +211,10 @@ export function useSpeechRecognizer(onText: (texto: string) => void) {
   }, [phase, stop]);
 
   // Saiu da tela ouvindo: cancela sem entregar nada.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       if (graceTimer.current) clearTimeout(graceTimer.current);
       if (!active.current) return;
       active.current = false;
@@ -206,9 +223,8 @@ export function useSpeechRecognizer(onText: (texto: string) => void) {
       } catch {
         // Nada a fazer: a tela já saiu.
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   return { phase, liveText, elapsedMs, permission, canAskAgain, error, start, stop };
 }

@@ -276,6 +276,49 @@ describe("RevisaoScreen", () => {
     });
   });
 
+  it("quantidade não dita: não soma macros nem assume a porção até a pessoa informar", async () => {
+    const fetchMock = mockFetch().mockResolvedValue(jsonResponse(201, entry(OVO.id)));
+    await renderRevisao({
+      voiceLogId: "vl4",
+      transcricao: "ovo no café",
+      origem: "voz",
+      itens: [
+        {
+          extraido: {
+            alimento: "ovo",
+            quantidade: 1,
+            unidade: "unidade",
+            refeicao: "cafe",
+            quantidadeInformada: false,
+          },
+          // Ovo tem porção padrão (50 g), mas o servidor não manda gramas nem macros.
+          match: { kind: "exact", food: OVO },
+          precisaPeso: false,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+
+    expect(screen.getByText("quanto você comeu? informe o peso ou a porção")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Quantidade — item 1").props.value).toBe("");
+    expect(confirmar()).toHaveTextContent("RESOLVA O ITEM 01");
+    expect(confirmar()).toBeDisabled();
+    expect(screen.queryByText("50 kcal")).toBeNull();
+
+    await user.type(screen.getByLabelText("Quantidade — item 1"), "2");
+    expect(screen.queryByText("quanto você comeu? informe o peso ou a porção")).toBeNull();
+    expect(screen.getByText("100 kcal")).toBeOnTheScreen();
+    expect(confirmar()).toBeEnabled();
+
+    await user.press(confirmar());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(bodyOf(fetchMock.mock.calls[0])).toMatchObject({
+      foodId: OVO.id,
+      quantidade: 2,
+      unidade: "unidade",
+    });
+  });
+
   it("confirmar com 2 itens chama POST /entries 2× com o payload certo e volta ao painel", async () => {
     const fetchMock = mockFetch()
       .mockResolvedValueOnce(jsonResponse(201, entry(ARROZ.id)))

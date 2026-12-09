@@ -32,6 +32,15 @@ export class VoiceProviderError extends Error {
   }
 }
 
+/** O texto passou do tamanho que o extrator por regras aceita. A rota responde 422. */
+export class TextTooLongError extends Error {
+  override readonly name = "TextTooLongError";
+
+  constructor(readonly maxChars: number) {
+    super(`Frase muito longa (máximo ${maxChars} caracteres)`);
+  }
+}
+
 /** Nada para interpretar: transcrição (ou texto digitado) vazia. A rota responde 422. */
 export class EmptyTranscriptError extends Error {
   override readonly name = "EmptyTranscriptError";

@@ -162,6 +162,43 @@ describe("initLines / withFood", () => {
   });
 });
 
+describe("quantidade não informada", () => {
+  const itens: PendingReview["itens"] = [
+    {
+      extraido: { alimento: "pão", quantidade: 1, unidade: "unidade", quantidadeInformada: false },
+      match: { kind: "exact", food: food("pao", 50) },
+      precisaPeso: false,
+    },
+    {
+      extraido: { alimento: "ovo", quantidade: 1, unidade: "unidade" },
+      match: { kind: "exact", food: food("ovo", 50) },
+      gramas: 50,
+      macros: { kcal: 50, proteinaG: 1, carboG: 1, gorduraG: 0.5 },
+      precisaPeso: false,
+    },
+  ];
+
+  it("começa com a quantidade vazia, marcada, sem macros; a contada continua normal", () => {
+    const [pao, ovo] = initLines(review(itens));
+    expect(pao).toMatchObject({ semQuantidade: true, quantidade: "", unidade: "unidade" });
+    expect(lineMacros(pao as never)).toBeNull();
+    expect(ovo).toMatchObject({ semQuantidade: false, quantidade: "1" });
+    expect(lineMacros(ovo as never)).toEqual({ kcal: 50, proteinaG: 1, carboG: 1, gorduraG: 0.5 });
+  });
+
+  it("bloqueia com mensagem própria e fica fora do total até informar", () => {
+    const lines = initLines(review(itens));
+    expect(confirmBlockers(lines)).toEqual([
+      "Item 1 (pão): você não disse a quantidade; informe o peso ou a porção.",
+    ]);
+    expect(reviewTotal(lines)).toMatchObject({ kcal: 50, contados: 1, itens: 2 });
+    const [pao] = lines;
+    const informado = withQuantidade(pao as never, "2");
+    expect(confirmBlockers([informado])).toEqual([]);
+    expect(lineMacros(informado)).not.toBeNull();
+  });
+});
+
 describe("confirmBlockers", () => {
   const base = initLines(
     review([

@@ -22,7 +22,7 @@ digitar a quantidade, repetir para cada item. A maioria das pessoas desiste em p
 
 ## Princípios (valem para toda tarefa)
 
-- **Quem interpreta não calcula.** Desde 2026-12-09 (decisão do dono) não há IA generativa no
+- **Quem interpreta não calcula.** Desde 2026-12-08 (decisão do dono) não há IA generativa no
   fluxo: o texto reconhecido vira `{alimento, quantidade, unidade}` por **regras** e é cruzado com o
   banco de alimentos. Kcal e macros vêm **sempre** do banco, multiplicados por uma função pura
   (`macros_por_100g × gramas / 100`). Nada **inventa** valor nutricional.

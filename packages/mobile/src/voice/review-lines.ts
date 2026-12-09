@@ -33,6 +33,11 @@ export type ReviewLine = {
   macrosApi: Macros | null;
   /** A unidade falada exige porção padrão que o alimento não tem: a revisão pede o peso. */
   precisaPeso: boolean;
+  /**
+   * A pessoa não disse a quantidade (ou disse 0/negativa): o campo começa vazio e ela precisa
+   * informar o peso ou a porção; nenhum macro é somado até lá.
+   */
+  semQuantidade: boolean;
   removido: boolean;
   /** Já virou lançamento numa tentativa anterior de confirmar: não reenvia. */
   salvo: boolean;
@@ -98,10 +103,12 @@ export function initLines(review: PendingReview): ReviewLine[] {
       extraido: item.extraido,
       food: null,
       candidatos: item.match.kind === "candidates" ? item.match.foods : [],
-      quantidade: formatNumber(item.extraido.quantidade),
+      quantidade:
+        item.extraido.quantidadeInformada === false ? "" : formatNumber(item.extraido.quantidade),
       unidade: item.extraido.unidade,
       macrosApi: null,
       precisaPeso: false,
+      semQuantidade: item.extraido.quantidadeInformada === false,
       removido: false,
       salvo: false,
       erro: null,
@@ -149,7 +156,9 @@ export function confirmBlockers(lines: readonly ReviewLine[]): string[] {
       out.push(
         line.precisaPeso
           ? `${rotulo}: informe o peso em gramas.`
-          : `${rotulo}: informe uma quantidade válida.`,
+          : line.semQuantidade
+            ? `${rotulo}: você não disse a quantidade; informe o peso ou a porção.`
+            : `${rotulo}: informe uma quantidade válida.`,
       );
     }
   });

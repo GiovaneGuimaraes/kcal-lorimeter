@@ -66,7 +66,7 @@ testes em `test/`. Dependência entre packages com `workspace:*`; os packages ex
 - `packages/shared` — tipos e schemas Zod compartilhados (API ↔ app ↔ cores).
 - `packages/auth-core` — autenticação **própria**: e-mail + senha (hash com `scrypt` do Node),
   sessão por JWT (`jose`). Multiusuário desde o schema.
-- **Voz (decisão do dono, 2026-12-09): sem OpenAI e sem Anthropic.** O app usa o reconhecimento de
+- **Voz (decisão do dono, 2026-12-08): sem OpenAI e sem Anthropic.** O app usa o reconhecimento de
   fala **nativo do Android (Google)**, no aparelho, e manda só o **texto** para `POST /voice/text`
   (origem `voz`); o servidor extrai os itens por **regras** (`createRuleExtractor`, voice-core) e cruza
   com o banco de alimentos. Os dois packages abaixo seguem no repo, **desligados por padrão**
