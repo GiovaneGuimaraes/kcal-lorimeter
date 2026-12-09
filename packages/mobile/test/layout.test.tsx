@@ -1,10 +1,10 @@
+import type { ProfileDto } from "@kcal/shared";
 import { act, userEvent, waitFor } from "@testing-library/react-native";
 import { useFonts } from "expo-font";
 import { router as navegar } from "expo-router";
 import { renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { Text } from "react-native";
-import type { ProfileDto } from "@kcal/shared";
 import RootLayout from "../src/app/_layout";
 import LoginScreen from "../src/app/login";
 import OnboardingLayout from "../src/app/onboarding/_layout";

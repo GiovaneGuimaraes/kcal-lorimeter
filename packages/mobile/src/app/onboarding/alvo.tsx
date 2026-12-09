@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { errorMessage } from "../../api/client";
 import { ProfileCoherenceError, updateProfile } from "../../api/profile";
+import { todayLocal } from "../../day/dates";
 import { passoAnterior, pesoParaTexto, ritmoOpcoes, temPassoAlvo } from "../../onboarding/passos";
 import {
   infoRitmos,
@@ -20,7 +21,6 @@ import {
 } from "../../onboarding/ritmos";
 import { irPara, Nota, StepLayout } from "../../onboarding/step-layout";
 import { useProfile } from "../../profile/profile-store";
-import { todayLocal } from "../../day/dates";
 import { OptionList } from "../../ui/choice";
 import { Button, ErrorMessage, Field } from "../../ui/components";
 import { formatGrams, parseNumber } from "../../ui/format";

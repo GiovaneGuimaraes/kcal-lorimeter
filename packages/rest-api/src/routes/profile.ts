@@ -10,11 +10,11 @@ import {
 } from "@kcal/profile-core";
 import {
   type ErrorResponse,
-  type ProfileCoherenceResponse,
   ListWeightsQuerySchema,
   LogWeightSchema,
   OnboardingActionSchema,
   type OnboardingIncompleteResponse,
+  type ProfileCoherenceResponse,
   type ProfileDto,
   UpdateProfileSchema,
   type WeightDto,

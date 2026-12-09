@@ -1,4 +1,4 @@
-import { type DbHandle } from "@kcal/db";
+import type { DbHandle } from "@kcal/db";
 import type { ExtractedItem } from "@kcal/shared";
 import { createRuleExtractor, defaultFoodVocabulary, processText, reviewItem } from "../src";
 import { setupDb } from "./helpers";

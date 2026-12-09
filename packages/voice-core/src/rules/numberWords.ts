@@ -75,12 +75,12 @@ export function parseNumberWords(
   let any = false;
   while (i < tokens.length) {
     const t = tokens[i];
-    if (!t || t.kind !== "word") break;
+    if (t?.kind !== "word") break;
     let word = t;
     let skip = 0;
     if (t.norm === "e" && any) {
       const nextTok = tokens[i + 1];
-      if (!nextTok || nextTok.kind !== "word" || !isNumberWord(nextTok.norm)) break;
+      if (nextTok?.kind !== "word" || !isNumberWord(nextTok.norm)) break;
       word = nextTok;
       skip = 1;
     }

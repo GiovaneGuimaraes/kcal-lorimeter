@@ -7,11 +7,13 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "KCAL_ALLOW_CLEARTEXT": "1" }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": { "KCAL_ALLOW_CLEARTEXT": "1" }
     },
     "production": {
       "autoIncrement": true

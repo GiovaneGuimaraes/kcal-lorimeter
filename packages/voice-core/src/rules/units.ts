@@ -87,7 +87,7 @@ export function parseUnit(
   i: number,
 ): { unit: ExtractionUnit; factor: number; next: number } | null {
   const t = tokens[i];
-  if (!t || t.kind !== "word" || !isUnitWord(t.norm)) return null;
+  if (t?.kind !== "word" || !isUnitWord(t.norm)) return null;
   const info = UNITS[t.norm];
   if (!info) return null;
   let next = i + 1;

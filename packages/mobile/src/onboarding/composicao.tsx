@@ -4,8 +4,8 @@ import Svg, { Circle, Line, Polygon, Rect } from "react-native-svg";
 import { Field } from "../ui/components";
 import { Decorativo } from "../ui/decorative";
 import { textStyles, theme } from "../ui/theme";
-import { Nota } from "./step-layout";
 import { medidasSilhueta, rotuloFaixa, SILHUETA_VIEWBOX, TIPOS_CORPO } from "./silhuetas";
+import { Nota } from "./step-layout";
 
 const c = theme.color;
 const TRACO = 3;

@@ -1,8 +1,7 @@
 import {
   faixaPesoReferencia,
-  GorduraPctSchema,
-  TipoCorpoSchema,
   GoalDtoSchema,
+  GorduraPctSchema,
   ListWeightsQuerySchema,
   LogWeightSchema,
   NascimentoSchema,
@@ -12,6 +11,7 @@ import {
   ProfileDtoSchema,
   SetGoalSchema,
   SugestaoMetaDtoSchema,
+  TipoCorpoSchema,
   UpdateProfileSchema,
   validarCoerenciaPerfil,
 } from "../src";

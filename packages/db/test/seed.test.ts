@@ -1,5 +1,5 @@
 import { isNull } from "drizzle-orm";
-import { createDb, DEFAULT_FOODS, type DbHandle, foods, seedDefaultFoods } from "../src";
+import { createDb, type DbHandle, DEFAULT_FOODS, foods, seedDefaultFoods } from "../src";
 
 describe("seedDefaultFoods", () => {
   let handle: DbHandle;

@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path, Rect } from "react-native-svg";
 import { errorMessage } from "../api/client";
-import { sendVoiceAudio, sendVoiceText } from "../api/voice";
+import { sendVoiceText } from "../api/voice";
 import { useSession } from "../auth/session";
 import { DayPanel } from "../day/day-panel";
 import { WeightCard } from "../day/weight-card";
@@ -28,16 +28,20 @@ import { textStyles, theme } from "../ui/theme";
 import { useReview } from "../voice/review-store";
 import {
   formatDuration,
-  MAX_RECORDING_MS,
+  MAX_LISTENING_MS,
   MIC_DENIED_MESSAGE,
-  useVoiceRecorder,
-} from "../voice/use-voice-recorder";
+  useSpeechRecognizer,
+} from "../voice/use-speech-recognizer";
 
 const c = theme.color;
+const NADA_ENTENDIDO = "Não entendi nada. Tente de novo ou digite o que comeu.";
+const PRIVACIDADE =
+  "O reconhecimento é feito pelo serviço de voz do Android (Google); o app só recebe o texto, " +
+  "nenhum áudio é guardado.";
 
 /**
  * Tela principal (visual D § 2.4.3): cabeçalho com a conta, painel do dia e, fixa embaixo, a barra
- * "TOQUE E FALE" (tocar para começar, tocar de novo para parar e enviar) com o lápis para digitar.
+ * "TOQUE E FALE" (tocar para começar, tocar de novo para parar e enviar o texto reconhecido) com o lápis para digitar.
  */
 export default function HomeScreen() {
   const { user } = useSession();
@@ -64,10 +68,20 @@ export default function HomeScreen() {
     }
   }
 
-  const gravador = useVoiceRecorder((uri) => {
-    void enviar(() => sendVoiceAudio(uri));
+  // Reconhecimento de fala do aparelho (Android: Google): o app só recebe o texto, com origem "voz".
+  const gravador = useSpeechRecognizer((fala) => {
+    const parsed = VoiceTextBodySchema.safeParse({ texto: fala });
+    if (!parsed.success) {
+      setErro(
+        parsed.error.issues[0]?.message.startsWith("Texto deve ter")
+          ? "Frase muito longa. Fale menos itens por vez ou digite o que comeu."
+          : NADA_ENTENDIDO,
+      );
+      return;
+    }
+    void enviar(() => sendVoiceText(parsed.data.texto, "voz"));
   });
-  const gravando = gravador.phase === "recording";
+  const gravando = gravador.phase === "listening";
   const ocupado = enviando || gravador.phase === "starting" || gravador.phase === "stopping";
 
   async function enviarTexto() {
@@ -134,6 +148,14 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
+        {gravando || gravador.phase === "starting" ? (
+          <View style={styles.live} accessibilityLiveRegion="polite">
+            <Text style={styles.liveLabel}>OUVINDO…</Text>
+            <Text style={styles.liveText}>{gravador.liveText || "Pode falar."}</Text>
+            <Text style={styles.privacy}>{PRIVACIDADE}</Text>
+          </View>
+        ) : null}
+
         {digitando ? (
           <View style={styles.typing}>
             <Field
@@ -154,6 +176,10 @@ export default function HomeScreen() {
             />
           </View>
         ) : null}
+
+        {gravando || gravador.phase === "starting" ? null : (
+          <Text style={styles.privacyStrip}>{PRIVACIDADE}</Text>
+        )}
 
         <View style={styles.bar}>
           <VoiceButton
@@ -181,8 +207,8 @@ export default function HomeScreen() {
 }
 
 /**
- * Botão grande da barra: "TOQUE E FALE" (preto, texto amarelo). Gravando vira `danger` com o
- * relógio "0:12 / 1:00" e "TOQUE PARA ENVIAR". Tocar de novo para e envia (H-012: tocar e tocar).
+ * Botão grande da barra: "TOQUE E FALE" (preto, texto amarelo). Ouvindo vira `danger` com o
+ * relógio "0:12 / 1:00" e "TOQUE PARA PARAR". Tocar de novo para e envia o texto (H-012: tocar e tocar).
  */
 function VoiceButton(props: {
   gravando: boolean;
@@ -193,7 +219,7 @@ function VoiceButton(props: {
 }) {
   const { gravando, enviando, busy } = props;
   const off = !gravando && (enviando || busy);
-  const rotulo = gravando ? "Toque para enviar" : enviando ? "Enviando…" : "Toque e fale";
+  const rotulo = gravando ? "Toque para parar" : enviando ? "Enviando…" : "Toque e fale";
   const cor = gravando ? c.onInk : c.accent;
   return (
     <Pressable
@@ -212,7 +238,7 @@ function VoiceButton(props: {
       <View style={styles.voiceTexts}>
         {gravando ? (
           <Text accessibilityLabel="Tempo de gravação" style={[styles.voiceTimer, { color: cor }]}>
-            {`${formatDuration(props.elapsedMs)} / ${formatDuration(MAX_RECORDING_MS)}`}
+            {`${formatDuration(props.elapsedMs)} / ${formatDuration(MAX_LISTENING_MS)}`}
           </Text>
         ) : null}
         <Text
@@ -288,6 +314,27 @@ const styles = StyleSheet.create({
     backgroundColor: c.paper,
   },
   noticeText: { ...textStyles.body, color: c.ink },
+  live: {
+    gap: 6,
+    paddingHorizontal: theme.space.page,
+    paddingVertical: theme.space.row,
+    borderTopWidth: theme.border.heavy,
+    borderColor: c.ink,
+    backgroundColor: c.paper,
+  },
+  liveLabel: { ...textStyles.body, fontFamily: theme.font.monoBold, color: c.danger },
+  liveText: { ...textStyles.body, color: c.ink, fontSize: 18 },
+  privacy: { ...textStyles.body, color: c.ink, fontSize: 13 },
+  privacyStrip: {
+    ...textStyles.body,
+    fontSize: 12,
+    color: c.ink,
+    paddingHorizontal: theme.space.page,
+    paddingVertical: 6,
+    borderTopWidth: theme.border.heavy,
+    borderColor: c.ink,
+    backgroundColor: c.paper,
+  },
   typing: {
     gap: 12,
     paddingHorizontal: theme.space.page,
