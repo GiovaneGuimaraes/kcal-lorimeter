@@ -367,6 +367,19 @@ describe("createRuleExtractor — quantidade ausente, inválida e frações", ()
     ]);
   });
 
+  it("'200 gramas e meio de arroz' nunca vira 200,5 g: não informada", async () => {
+    const itens = await extrair("200 gramas e meio de arroz");
+    expect(itens).toHaveLength(1);
+    expect(itens[0]).toMatchObject({ alimento: "arroz", quantidadeInformada: false });
+  });
+
+  it("'um litro e meio' continua valendo 1500 ml", async () => {
+    expect((await extrair("um litro e meio de leite"))[0]).toMatchObject({
+      quantidade: 1500,
+      unidade: "ml",
+    });
+  });
+
   it("'e meio' não vira 200,5 g", async () => {
     const itens = await extrair("200 g de arroz e meio abacate");
     expect(itens.map((i) => [i.alimento, i.quantidade, i.unidade])).toEqual([

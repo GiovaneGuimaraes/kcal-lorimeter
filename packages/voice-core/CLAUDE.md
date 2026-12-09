@@ -34,7 +34,9 @@ campo entra lá**.
   dita ("um pão", "dois ovos") continua usando a porção padrão.
 - **"e meio" depois do item**: "dois pães e meio" = 2,5; "um pão e meio" = 1,5 (só para contagem, não
   para g/ml; se vier outro alimento depois, "meio abacate" é outro item). "um e meio abacate",
-  "três e meio abacates" também.
+  "três e meio abacates" também. Com g/ml ditos ("200 gramas e meio de arroz") é ambíguo: **nunca**
+  vira 200,5 g; o item sai como quantidade não informada e a revisão pergunta. ("um litro e meio" e
+  "um quilo e meio" valem 1500 ml/g.)
 - **Quantidade depois do nome**: "arroz 200 gramas".
 - **Separação de itens**: "e", vírgula, ponto e vírgula, "+", "mais", "depois", "com" (sempre:
   "pão com ovo" = 2 itens; só "café com leite" fica junto) e um número novo depois de um item que já

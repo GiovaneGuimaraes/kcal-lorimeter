@@ -218,6 +218,22 @@ describe("Lançamento por voz (reconhecimento do aparelho)", () => {
     expect(mod.start).not.toHaveBeenCalled();
   });
 
+  it("permissão negada reabilita o botão: dá para tocar de novo e, concedida, começa", async () => {
+    permissao(false);
+    dayFetch(mockFetch());
+    await renderHome();
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("button", { name: "Toque e fale" }));
+    expect(await screen.findByText(MIC_DENIED_MESSAGE)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Toque e fale" })).toBeEnabled();
+
+    permissao(true);
+    await user.press(screen.getByRole("button", { name: "Toque e fale" }));
+    await waitFor(() => expect(mod.start).toHaveBeenCalledTimes(1));
+    expect(mod.requestPermissionsAsync).toHaveBeenCalledTimes(2);
+  });
+
   it("negada sem poder perguntar de novo oferece abrir as configurações", async () => {
     permissao(false, false);
     dayFetch(mockFetch());

@@ -71,7 +71,10 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
       // "uma colher e meia", "um litro e meio".
       const half = withHalf(tokens, { value: q.value, next: i, fraction: false });
       if (half.next !== i) {
-        draft.quantidade = half.value * unit.factor;
+        // "um litro e meio" = 1500 ml; mas "200 gramas e meio" é ambíguo (nunca 200,5 g): consome o
+        // "e meio" e deixa a quantidade como não informada para a revisão perguntar.
+        const pesoPequeno = unit.factor === 1 && (unit.unit === "g" || unit.unit === "ml");
+        draft.quantidade = pesoPequeno ? 0 : half.value * unit.factor;
         i = half.next;
       }
     } else if (fractionOfUnit) {

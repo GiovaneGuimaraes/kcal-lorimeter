@@ -319,6 +319,43 @@ describe("RevisaoScreen", () => {
     });
   });
 
+  it("arroz, feijão e bife sem quantidade: salvar bloqueado até informar os 3", async () => {
+    const fetchMock = mockFetch().mockResolvedValue(jsonResponse(201, entry(ARROZ.id)));
+    const sem = (alimento: string, f: FoodDto) => ({
+      extraido: {
+        alimento,
+        quantidade: 1,
+        unidade: "unidade" as const,
+        quantidadeInformada: false,
+      },
+      match: { kind: "exact" as const, food: f },
+      precisaPeso: false,
+    });
+    await renderRevisao({
+      voiceLogId: "vl5",
+      transcricao: "arroz feijão e bife",
+      origem: "voz",
+      itens: [sem("arroz", ARROZ), sem("feijão", FRANGO_A), sem("bife", FRANGO_B)],
+    });
+    const user = userEvent.setup();
+
+    expect(confirmar()).toHaveTextContent("RESOLVA O ITEM 01");
+    expect(confirmar()).toBeDisabled();
+
+    await user.type(screen.getByLabelText("Peso em gramas — item 1"), "100");
+    expect(confirmar()).toHaveTextContent("RESOLVA O ITEM 02");
+    await user.type(screen.getByLabelText("Peso em gramas — item 2"), "80");
+    expect(confirmar()).toHaveTextContent("RESOLVA O ITEM 03");
+    expect(confirmar()).toBeDisabled();
+    await user.type(screen.getByLabelText("Peso em gramas — item 3"), "120");
+
+    expect(confirmar()).toHaveTextContent("SALVAR");
+    expect(confirmar()).toBeEnabled();
+    await user.press(confirmar());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("confirmar com 2 itens chama POST /entries 2× com o payload certo e volta ao painel", async () => {
     const fetchMock = mockFetch()
       .mockResolvedValueOnce(jsonResponse(201, entry(ARROZ.id)))
