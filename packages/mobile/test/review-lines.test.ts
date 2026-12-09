@@ -24,6 +24,7 @@ jest.mock("@kcal/nutrition-core", () => {
   const real = jest.requireActual("@kcal/nutrition-core");
   return { ...real, macrosForGrams: jest.fn(real.macrosForGrams) };
 });
+
 import type { PendingReview } from "../src/voice/review-store";
 
 /** Alimentos inventados: números só de teste. */

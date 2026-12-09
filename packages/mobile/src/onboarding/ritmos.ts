@@ -1,6 +1,6 @@
 import { AJUSTE_PCT, type PerfilEnergia, sugerirMeta } from "@kcal/energy-core";
 import type { Objetivo, Ritmo } from "@kcal/shared";
-import { formatKcal, formatGrams } from "../ui/format";
+import { formatGrams, formatKcal } from "../ui/format";
 
 /** O ritmo recomendado (o "padrão" do energy-core) nos dois objetivos com ritmo. */
 export const RITMO_RECOMENDADO: Ritmo = "padrao";

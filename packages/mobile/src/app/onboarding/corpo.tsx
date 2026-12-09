@@ -1,4 +1,4 @@
-import { AlturaCmSchema, type ProfileDto, PesoKgSchema } from "@kcal/shared";
+import { AlturaCmSchema, PesoKgSchema, type ProfileDto } from "@kcal/shared";
 import { useState } from "react";
 import { errorMessage } from "../../api/client";
 import { logWeight, ProfileCoherenceError, updateProfile } from "../../api/profile";

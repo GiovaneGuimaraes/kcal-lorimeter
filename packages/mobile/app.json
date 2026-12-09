@@ -27,9 +27,10 @@
     "plugins": [
       "expo-router",
       [
-        "expo-audio",
+        "expo-speech-recognition",
         {
-          "microphonePermission": "O kcal-lorimeter usa o microfone para você dizer o que comeu."
+          "microphonePermission": "O kcal-lorimeter usa o microfone para você dizer o que comeu.",
+          "speechRecognitionPermission": "O kcal-lorimeter usa o reconhecimento de fala do aparelho para entender o que você comeu."
         }
       ],
       "expo-secure-store",

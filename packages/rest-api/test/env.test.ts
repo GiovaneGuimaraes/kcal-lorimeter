@@ -13,6 +13,7 @@ describe("loadEnv", () => {
       jwtSecret: SECRET,
       port: 3000,
       host: "127.0.0.1",
+      enableAiVoice: false,
     });
   });
 
@@ -30,6 +31,7 @@ describe("loadEnv", () => {
       jwtSecret: SECRET,
       port: 8080,
       host: "127.0.0.1",
+      enableAiVoice: false,
     });
     expect(loadEnv({ JWT_SECRET: SECRET, DB_PATH: ":memory:" }, BASE).dbPath).toBe(":memory:");
   });
@@ -73,6 +75,38 @@ describe("ensureDbDir", () => {
 
   it("não faz nada para :memory:", () => {
     expect(() => ensureDbDir(":memory:")).not.toThrow();
+  });
+});
+
+describe("loadEnv — HOST e ENABLE_AI_VOICE", () => {
+  it.each(["127.0.0.1", "0.0.0.0", "192.168.0.10", "::1", "::", "localhost"])(
+    "HOST %s é aceito",
+    (host) => {
+      expect(loadEnv({ JWT_SECRET: SECRET, HOST: host }, BASE).host).toBe(host);
+    },
+  );
+
+  it.each(["abc!", "999.1.1.1", "http://localhost", "1.2.3", "127.0.0.1:3000"])(
+    "HOST %s é inválido → erro claro",
+    (host) => {
+      expect(() => loadEnv({ JWT_SECRET: SECRET, HOST: host }, BASE)).toThrow(
+        /HOST deve ser um endereço IP/,
+      );
+    },
+  );
+
+  it("ENABLE_AI_VOICE: desligado por padrão; 1/true liga; 0/false/vazio desligam; lixo → erro", () => {
+    expect(loadEnv({ JWT_SECRET: SECRET }, BASE).enableAiVoice).toBe(false);
+    expect(loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "" }, BASE).enableAiVoice).toBe(false);
+    expect(loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "0" }, BASE).enableAiVoice).toBe(false);
+    expect(loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "false" }, BASE).enableAiVoice).toBe(
+      false,
+    );
+    expect(loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "1" }, BASE).enableAiVoice).toBe(true);
+    expect(loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "TRUE" }, BASE).enableAiVoice).toBe(true);
+    expect(() => loadEnv({ JWT_SECRET: SECRET, ENABLE_AI_VOICE: "talvez" }, BASE)).toThrow(
+      /ENABLE_AI_VOICE/,
+    );
   });
 });
 

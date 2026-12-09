@@ -26,8 +26,8 @@ import {
 import { useSession } from "../auth/session";
 import { addDays, todayLocal } from "../day/dates";
 import { ComposicaoCorporal } from "../onboarding/composicao";
-import { lerGorduraPct } from "../onboarding/silhuetas";
 import { ATIVIDADE_OPCOES, OBJETIVO_OPCOES, ritmoOpcoes, SEXO_OPCOES } from "../onboarding/passos";
+import { lerGorduraPct } from "../onboarding/silhuetas";
 import { brToIso, isoToBr, isoToDayMonth } from "../profile/perfil-format";
 import { useProfile } from "../profile/profile-store";
 import { OptionList, SegmentedRow } from "../ui/choice";

@@ -91,3 +91,19 @@ describe("VoiceReviewSchema", () => {
     });
   });
 });
+
+describe("VoiceTextBodySchema — origem", () => {
+  it("é opcional (sem padrão no schema: quem decide é o servidor, `texto`)", () => {
+    expect(VoiceTextBodySchema.parse({ texto: "arroz" })).toEqual({ texto: "arroz" });
+  });
+
+  it.each(["voz", "texto"])("aceita %s", (origem) => {
+    expect(VoiceTextBodySchema.parse({ texto: "arroz", origem }).origem).toBe(origem);
+  });
+
+  it("rejeita origem desconhecida com mensagem em pt-BR", () => {
+    const r = VoiceTextBodySchema.safeParse({ texto: "arroz", origem: "manual" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe("Origem inválida (use voz ou texto)");
+  });
+});

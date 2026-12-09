@@ -30,7 +30,7 @@ function main(): void {
   // Idempotente: só insere os alimentos padrão que ainda não estão no banco.
   const seed = seedDefaultFoods(handle.db);
   console.log(`alimentos padrão: ${seed.inserted} inseridos`);
-  const voice = createVoiceProviders(env);
+  const voice = createVoiceProviders(env, handle.db);
   const app = createApp({ db: handle.db, jwtSecret: env.jwtSecret, voice });
 
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.host }, (info) => {

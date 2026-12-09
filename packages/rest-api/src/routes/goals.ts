@@ -5,8 +5,8 @@ import {
   type GoalDto,
   type OnboardingIncompleteResponse,
   SetGoalSchema,
-  SuggestionQuerySchema,
   type SugestaoMetaDto,
+  SuggestionQuerySchema,
 } from "@kcal/shared";
 import { Hono } from "hono";
 import { parseBody } from "../http/parse-body";

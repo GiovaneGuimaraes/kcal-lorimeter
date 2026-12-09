@@ -3,6 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { errorMessage } from "../../api/client";
 import { updateProfile } from "../../api/profile";
+import { ComposicaoCorporal } from "../../onboarding/composicao";
 import {
   desmontarNascimento,
   montarNascimento,
@@ -10,7 +11,6 @@ import {
   SEXO_OPCOES,
   TEXTO_SEXO,
 } from "../../onboarding/passos";
-import { ComposicaoCorporal } from "../../onboarding/composicao";
 import { lerGorduraPct } from "../../onboarding/silhuetas";
 import { irPara, Nota, StepLayout } from "../../onboarding/step-layout";
 import { useProfile } from "../../profile/profile-store";
