@@ -14,6 +14,14 @@ export const NETWORK_ERROR_STATUS = 0;
 
 const ERRO_REDE = "Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.";
 const ERRO_RESPOSTA = "Resposta inesperada do servidor. Tente de novo.";
+const ERRO_TIMEOUT =
+  "O servidor demorou demais para responder. Verifique sua conexão e tente de novo.";
+
+/**
+ * Tempo máximo de uma requisição (conexão + resposta). Sem isso, um servidor que aceita a conexão e
+ * não responde deixa a tela girando para sempre.
+ */
+export const REQUEST_TIMEOUT_MS = 20_000;
 
 /** Erro da API com a mensagem em pt-BR que vai direto para a tela (`{ erro }` do servidor). */
 export class ApiError extends Error {
@@ -90,18 +98,31 @@ export async function apiRequest<T = void>(
     body = JSON.stringify(options.json);
   }
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      method: options.method ?? (body === undefined ? "GET" : "POST"),
-      headers,
-      body,
-    });
-  } catch {
-    throw new ApiError(NETWORK_ERROR_STATUS, ERRO_REDE);
-  }
+  const controller = new AbortController();
+  let estourou = false;
+  const timer = setTimeout(() => {
+    estourou = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
 
-  const data = await readJson(res);
+  let res: Response;
+  let data: unknown;
+  try {
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        method: options.method ?? (body === undefined ? "GET" : "POST"),
+        headers,
+        body,
+        signal: controller.signal,
+      });
+    } catch {
+      throw new ApiError(NETWORK_ERROR_STATUS, estourou ? ERRO_TIMEOUT : ERRO_REDE);
+    }
+    data = await readJson(res);
+    if (estourou) throw new ApiError(NETWORK_ERROR_STATUS, ERRO_TIMEOUT);
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!res.ok) {
     if (res.status === 401 && sentToken) onUnauthorized?.();

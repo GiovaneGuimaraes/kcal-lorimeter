@@ -1,5 +1,6 @@
 import type { GoalDto, ProfileDto, SugestaoMetaDto } from "@kcal/shared";
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { router } from "expo-router";
 import MetaSugeridaScreen from "../src/app/onboarding/meta";
 import SugestaoScreen from "../src/app/sugestao";
@@ -275,7 +276,28 @@ describe("Passo 06 — SUA META.", () => {
     await user.press(screen.getByRole("button", { name: "Usar esta meta" }));
 
     expect(await screen.findByText("Calorias é obrigatório(a)")).toBeOnTheScreen();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Confira os números da meta/);
     expect(corpos(fetchMock, "PUT", "/goals")).toHaveLength(0);
+  });
+
+  it("falha de rede ao gravar: mostra a mensagem FORA da rolagem (junto do botão) e libera o botão", async () => {
+    api({ put: () => Promise.reject(new TypeError("Network request failed")) });
+    await renderMeta();
+    await screen.findByLabelText("1.870 kcal por dia sugeridas");
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Usar esta meta" }));
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent(/Não foi possível falar com o servidor/);
+    // A rolagem é longa: o erro dentro dela ficaria fora da tela, e o toque pareceria "não fazer nada".
+    let dentroDaRolagem = false;
+    for (let n: { type: unknown; parent: unknown } | null = alerta; n; ) {
+      if (n.type === ScrollView || n.type === "RCTScrollView") dentroDaRolagem = true;
+      n = n.parent as typeof n;
+    }
+    expect(dentroDaRolagem).toBe(false);
+    expect(screen.getByRole("button", { name: "Usar esta meta" })).toBeEnabled();
+    expect(lerSonda().pendente).toBe(true);
   });
 
   it("concluir falhou: tocar de novo não grava a meta duas vezes", async () => {

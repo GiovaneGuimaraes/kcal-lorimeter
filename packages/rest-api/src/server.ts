@@ -31,7 +31,10 @@ function main(): void {
   const seed = seedDefaultFoods(handle.db);
   console.log(`alimentos padrão: ${seed.inserted} inseridos`);
   const voice = createVoiceProviders(env, handle.db);
-  const app = createApp({ db: handle.db, jwtSecret: env.jwtSecret, voice });
+  // Em desenvolvimento, uma linha por requisição (sem corpo, query nem token) para diagnosticar o app.
+  const requestLog =
+    process.env.NODE_ENV === "production" ? undefined : (linha: string) => console.log(linha);
+  const app = createApp({ db: handle.db, jwtSecret: env.jwtSecret, voice, requestLog });
 
   const server = serve({ fetch: app.fetch, port: env.port, hostname: env.host }, (info) => {
     console.log(`rest-api ouvindo em http://${env.host}:${info.port}`);
