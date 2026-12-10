@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type ErrorResponse, type HealthResponse, HealthResponseSchema } from "@kcal/shared";
 import { Hono } from "hono";
+import { requestLog } from "./http/request-log";
 import { authRoutes } from "./routes/auth";
 import { daysRoutes } from "./routes/days";
 import { entriesRoutes } from "./routes/entries";
@@ -26,6 +27,7 @@ function framesDaStack(err: unknown): string {
  */
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
+  if (deps.requestLog) app.use("*", requestLog(deps.requestLog));
 
   app.get("/health", (c) => {
     const body: HealthResponse = HealthResponseSchema.parse({ ok: true });

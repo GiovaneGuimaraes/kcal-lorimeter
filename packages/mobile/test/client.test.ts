@@ -1,5 +1,5 @@
 import { AuthResponseSchema } from "@kcal/shared";
-import { ApiError, apiRequest, setAuthToken } from "../src/api/client";
+import { ApiError, apiRequest, REQUEST_TIMEOUT_MS, setAuthToken } from "../src/api/client";
 import { AUTH, jsonResponse, mockFetch } from "./helpers";
 
 describe("apiRequest", () => {
@@ -56,5 +56,33 @@ describe("apiRequest", () => {
 
     const err = await apiRequest("/x").catch((e: unknown) => e);
     expect((err as ApiError).status).toBe(0);
+  });
+
+  describe("timeout", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it("servidor que não responde: aborta e vira ApiError com mensagem clara", async () => {
+      mockFetch().mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      );
+
+      const pendente = apiRequest("/goals", { method: "PUT", json: {} }).catch((e: unknown) => e);
+      await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
+
+      const err = await pendente;
+      expect(err).toBeInstanceOf(ApiError);
+      expect((err as ApiError).status).toBe(0);
+      expect((err as ApiError).erro).toMatch(/demorou demais/);
+    });
+
+    it("resposta a tempo não deixa timer pendente", async () => {
+      mockFetch().mockResolvedValue(jsonResponse(200, AUTH.user));
+      await apiRequest("/me");
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });

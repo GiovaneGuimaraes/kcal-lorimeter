@@ -167,9 +167,12 @@ export function MetaSugerida({
     });
     if (!parsed.success) {
       setErros(fieldErrors(parsed.error.issues));
+      // Os campos ficam no meio da rolagem: o aviso no rodapé garante que o toque não "some".
+      setErro("Confira os números da meta: algum campo está vazio ou fora do limite.");
       return;
     }
     setErros({});
+    setErro(null);
     const { kcal, proteinaG, carboG, gorduraG } = parsed.data;
     // Abriu "AJUSTAR" e não digitou nada = aceitou a sugestão como veio.
     const origem = sugestao && !editou ? "sugerida" : "manual";
@@ -210,6 +213,8 @@ export function MetaSugerida({
     ocupado,
     rodape: (
       <>
+        {/* No rodapé (fixo), não na rolagem: a falha ao gravar tem de aparecer junto do botão. */}
+        <ErrorMessage>{erro}</ErrorMessage>
         {podeManter ? (
           <Button
             title="Manter minha meta"
@@ -307,7 +312,6 @@ export function MetaSugerida({
           </View>
         ) : null}
 
-        <ErrorMessage>{erro}</ErrorMessage>
         <View style={styles.avisos}>
           {AVISOS_META.map((aviso) => (
             <Nota key={aviso} texto={aviso} />

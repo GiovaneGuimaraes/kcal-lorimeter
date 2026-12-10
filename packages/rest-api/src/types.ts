@@ -9,6 +9,8 @@ export interface AppDeps {
   jwtSecret: string;
   /** STT e LLM do lançamento por voz/texto. Ausente ou `null` = sem chave: as rotas `/voice` dão 503. */
   voice?: VoiceProviders;
+  /** Recebe uma linha por requisição (método, caminho, status, tempo). Só o `server.ts` em desenvolvimento. */
+  requestLog?: ((linha: string) => void) | undefined;
 }
 
 export interface VoiceProviders {
