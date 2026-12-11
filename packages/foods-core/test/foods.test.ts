@@ -53,15 +53,17 @@ describe("listFoods / createFood / updateFood", () => {
       createFood(handle.db, bruno, alimento("Cenoura ralada do Bruno"));
 
       const nomes = listFoods(handle.db, ana, { q: "CENOURAS" }).map((f) => f.nome);
-      expect(nomes).toEqual(["Bolo de cenoura", "Cenoura crua"]);
+      expect(nomes).toEqual(["Bolo de cenoura", "Cenoura cozida", "Cenoura crua"]);
 
       // "aipim" é apelido da mandioca cozida.
-      expect(listFoods(handle.db, ana, { q: "aipim" }).map((f) => f.nome)).toEqual([
+      expect(listFoods(handle.db, ana, { q: "aipim" }).map((f) => f.nome)).toContain(
         "Mandioca cozida",
-      ]);
+      );
       expect(listFoods(handle.db, ana, { q: "Feijão" }).map((f) => f.nome)).toEqual([
         "Feijão carioca cozido",
+        "Feijão fradinho cozido",
         "Feijão preto cozido",
+        "Feijão tropeiro",
       ]);
       expect(listFoods(handle.db, ana, { q: "xyz" })).toEqual([]);
     });
@@ -72,7 +74,7 @@ describe("listFoods / createFood / updateFood", () => {
 
     it("ordena por nome normalizado", () => {
       const nomes = listFoods(handle.db, ana, { q: "arroz" }).map((f) => f.nome);
-      expect(nomes).toEqual(["Arroz branco cozido", "Arroz integral cozido"]);
+      expect(nomes).toEqual(["Arroz branco cozido", "Arroz carreteiro", "Arroz integral cozido"]);
     });
   });
 

@@ -10,6 +10,11 @@
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./foods-data": {
+      "source": "./src/seed/foods-data.ts",
+      "types": "./dist/seed/foods-data.d.ts",
+      "default": "./dist/seed/foods-data.js"
     }
   },
   "files": [

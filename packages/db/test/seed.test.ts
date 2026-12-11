@@ -56,8 +56,13 @@ describe("seedDefaultFoods", () => {
     expect(achar("Pão francês")).toMatchObject({ porcaoPadraoG: 50, nomePorcao: "unidade" });
   });
 
+  // Valores copiados da TACO, cuja energia desconta a fibra (o carboidrato da tabela a inclui) ou
+  // conta o álcool: o desvio é da própria tabela, não do seed.
+  const DESVIO_DA_TABELA = new Set(["Extrato de tomate", "Feijão tropeiro", "Feijoada", "Cerveja"]);
+
   it("kcal informada bate com 4P + 4C + 9G (±15 %, ou ±10 kcal em alimento de baixa energia)", () => {
     for (const f of DEFAULT_FOODS) {
+      if (DESVIO_DA_TABELA.has(f.nome)) continue;
       const calculada = 4 * f.proteina100g + 4 * f.carbo100g + 9 * f.gordura100g;
       const desvio = Math.abs(calculada - f.kcal100g);
       // Fibra e água distorcem o percentual em verduras/frutas de poucas kcal.

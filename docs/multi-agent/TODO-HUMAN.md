@@ -26,6 +26,13 @@
 
 ## Abertos
 
+### [2026-12-10] H-026 — Base de alimentos ampliada: licenças, nutricionista e o que ficou de fora
+- **Origem**: executor (pedido do dono de 2026-12-10; detalhes em `packages/db/FONTES.md`)
+- **Bloqueia**: nada no código — mas **decidir antes de publicar na loja**.
+- **Pergunta**: (1) **Open Food Facts (ODbL)**: usamos médias de rótulos de 26 alimentos novos (pizzas, leites, iogurte grego, batata palha, pães industrializados…). A ODbL pede atribuição e, para base *derivada redistribuída*, a mesma licença; entendemos que médias de poucas amostras por item não são isso, mas é interpretação nossa. Aceita o risco (e põe a atribuição na tela "Sobre")? Ou prefere tirar esses itens/consultar um advogado? (2) **TBCA (USP)**: exige licença paga para uso em outro produto — **não foi usada**; por isso não há pizza baiana/portuguesa/marguerita nem pratos de fast food. Quer pedir licença ao FoRC/USP? (3) **Pizza baiana**: sem tabela ou rótulo livre. Opções: deixar de fora (padrão, a pessoa cadastra a dela), ou aproximar pela calabresa (decisão sua, sem fonte). (4) **Revisão por nutricionista (como o H-022)**: peço a mesma revisão para os itens novos — em especial os de **1 a 2 marcas** (Pizza de frango com catupiry, Pizza quatro queijos), o **Pão caseiro** (aproximação: TACO nº 54 "pão sovado"), a **porção de 77 g da fatia de pizza** (do rótulo de pizza congelada; a de delivery é maior), o leite/bebidas (ml tratado como g) e o **Whey** (80 g de proteína/100 g não tem rótulo registrado). (5) Os itens já existentes no seu banco (ex.: Leite integral, com fonte antiga errada) **não são atualizados** pelo seed; quer uma migração de dados para corrigi-los?
+- **Recomendação**: (1) aceitar com atribuição, revisar com advogado só se for monetizar; (2) não pedir TBCA agora; (3) deixar de fora; (4) sim, junto com o H-022; (5) não — o histórico usa snapshot e a diferença é pequena.
+- **Resposta do humano**: _(preencher)_
+
 ### [2026-12-09] H-025 — Gerar o APK com o banco local e abrir a tela de diagnóstico (T1 do local-first)
 - **Origem**: executor (spike T1 do local-first, decisão do dono de 2026-12-09)
 - **Bloqueia**: LF-2 a LF-10 do `BACKLOG.md` (só JavaScript, mas só dá para confiar nelas depois que a prova rodar no aparelho)

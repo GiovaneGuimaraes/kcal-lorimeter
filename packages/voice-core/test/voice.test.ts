@@ -37,7 +37,7 @@ describe("voice-core", () => {
 
   const deps = (over: Partial<VoiceDeps> = {}): VoiceDeps => ({
     db: handle.db,
-    transcriber: createFakeTranscriber("  200 g de arroz, 100 g de frango empanado e 1 xyz  "),
+    transcriber: createFakeTranscriber("  200 g de arroz, 100 g de frango frito e 1 xyz  "),
     extractor: fakeExtractor(TRES_ITENS),
     ...over,
   });
@@ -50,8 +50,8 @@ describe("voice-core", () => {
       const review = await processVoice(deps({ extractor }), ana, AUDIO_FALSO);
 
       expect(VoiceReviewSchema.parse(review)).toEqual(review);
-      expect(review.transcricao).toBe("200 g de arroz, 100 g de frango empanado e 1 xyz");
-      expect(extractor.textos).toEqual(["200 g de arroz, 100 g de frango empanado e 1 xyz"]);
+      expect(review.transcricao).toBe("200 g de arroz, 100 g de frango frito e 1 xyz");
+      expect(extractor.textos).toEqual(["200 g de arroz, 100 g de frango frito e 1 xyz"]);
       expect(review.itens).toHaveLength(3);
 
       const [arroz, frango, xyz] = review.itens;
@@ -77,7 +77,7 @@ describe("voice-core", () => {
       expect(salvos[0]).toMatchObject({
         id: review.voiceLogId,
         userId: ana,
-        transcricao: "200 g de arroz, 100 g de frango empanado e 1 xyz",
+        transcricao: "200 g de arroz, 100 g de frango frito e 1 xyz",
         status: "pendente",
         extracaoJson: { origem: "voz", itens: TRES_ITENS },
       });
@@ -288,14 +288,14 @@ describe("voice-core", () => {
       const review = await processText(
         deps({ transcriber: null }),
         ana,
-        "  200 g de arroz, frango empanado e xyz ",
+        "  200 g de arroz, frango frito e xyz ",
       );
-      expect(review.transcricao).toBe("200 g de arroz, frango empanado e xyz");
+      expect(review.transcricao).toBe("200 g de arroz, frango frito e xyz");
       expect(review.itens.map((i) => i.match.kind)).toEqual(["exact", "candidates", "none"]);
       expect(logs()[0]).toMatchObject({
         userId: ana,
         status: "pendente",
-        transcricao: "200 g de arroz, frango empanado e xyz",
+        transcricao: "200 g de arroz, frango frito e xyz",
         extracaoJson: { origem: "texto", itens: TRES_ITENS },
       });
     });
