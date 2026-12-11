@@ -39,7 +39,8 @@ campo entra lá**.
   "um quilo e meio" valem 1500 ml/g.)
 - **Quantidade depois do nome**: "arroz 200 gramas".
 - **Separação de itens**: "e", vírgula, ponto e vírgula, "+", "mais", "depois", "com" (sempre:
-  "pão com ovo" = 2 itens; só "café com leite" fica junto) e um número novo depois de um item que já
+  "pão com ovo" = 2 itens; só "café com leite" fica junto — e um "com" dentro de um nome do
+  `vocabulary`, como "pizza de frango com catupiry", que fica no nome) e um número novo depois de um item que já
   tem quantidade ("200 g de arroz 100 g de feijão"). Nomes colados ("arroz feijão") são separados
   quando o `vocabulary` (alimentos **padrão**, via `defaultFoodVocabulary(db)`) cobre o trecho
   inteiro com 2+ nomes conhecidos; só o primeiro leva a quantidade, os outros vão sem quantidade.
@@ -60,7 +61,7 @@ campo entra lá**.
 - Alimentos **da própria pessoa** no vocabulário de separação de nomes colados (só os padrão;
   com "e"/vírgula tudo funciona).
 - Número por extenso que o Google escreva errado ("duzentas e", "tresentos"), ordinais, "1 e pouco".
-- "com" que deveria ser um prato só ("arroz com feijão" vira 2 itens sem quantidade — de propósito).
+- "com" que deveria ser um prato só ("arroz com feijão" vira 2 itens sem quantidade — de propósito), salvo se o nome inteiro estiver na base padrão. "zero" no meio do nome ("leite zero lactose") não é número.
 - Erros de reconhecimento do próprio Google ("cem" vs "sem"): a tela de revisão é a rede de segurança.
 
 O casamento com a base é o de `@kcal/foods-core` (`matchFood`): nome/apelido exato → trecho →

@@ -85,7 +85,12 @@ describe("/foods", () => {
     it("filtra por ?q= (nome ou apelido, sem acento/caixa)", async () => {
       const res = await get(`/foods?q=${encodeURIComponent("FEIJÃO")}`);
       const { foods } = ListFoodsResponseSchema.parse(await res.json());
-      expect(foods.map((f) => f.nome)).toEqual(["Feijão carioca cozido", "Feijão preto cozido"]);
+      expect(foods.map((f) => f.nome)).toEqual([
+        "Feijão carioca cozido",
+        "Feijão fradinho cozido",
+        "Feijão preto cozido",
+        "Feijão tropeiro",
+      ]);
     });
 
     it.each([["/foods?q="], ["/foods?q=%20%20"]])("%s → 400", async (path) => {

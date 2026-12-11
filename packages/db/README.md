@@ -37,3 +37,10 @@ mergeada; gere outra.
 
 `better-sqlite3` é nativo: o `package.json` da raiz libera o build dele em
 `pnpm.onlyBuiltDependencies`.
+
+## Alimentos padrão
+
+`seedDefaultFoods(db)` (idempotente por nome, só insere) carrega `DEFAULT_FOODS` (268). Os dados são puros
+(`@kcal/db/foods-data`, sem drizzle) para o app local-first usar no SQLite do aparelho. Origem de cada
+valor, licenças e método: [`FONTES.md`](FONTES.md). Item novo precisa de fonte citada e passa nos
+testes de `test/foods-data.test.ts`.

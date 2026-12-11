@@ -23,7 +23,7 @@ const SEPARATOR_WORDS = new Set(["e", "mais", "com", "depois"]);
 /** Artigos/preposições que ficam colados nas pontas do nome ("de arroz", "o arroz"). */
 const EDGE_NOISE = new Set(["de", "do", "da", "dos", "das", "o", "a", "os", "as"]);
 /** "um", "meio"... no meio de um nome não abrem item novo ("chocolate meio amargo"). */
-const WEAK_NUMBERS = new Set(["um", "uma", "meio", "meia", "quarto", "quartos"]);
+const WEAK_NUMBERS = new Set(["um", "uma", "meio", "meia", "quarto", "quartos", "zero"]);
 /** Sem unidade dita, número ≥ 100 (ou ≥ 20 antes de "de") é grama: "150 de frango". */
 const BARE_GRAMS = 100;
 const BARE_GRAMS_WITH_DE = 20;
@@ -39,11 +39,42 @@ interface Draft {
   nameTokens: Token[];
 }
 
-function isSeparator(t: Token, prev: Token | undefined, next: Token | undefined): boolean {
+/** Quantas palavras de cada lado de um "com" entram na busca por um nome conhecido que o contenha. */
+const COM_WINDOW = 5;
+
+/**
+ * Posições de "com" que fazem parte de um alimento conhecido ("pizza de frango com catupiry",
+ * "pão com ovo" só se estiver no vocabulário): ali o "com" não separa itens. Sem vocabulário, vazio.
+ */
+function protectedCom(tokens: readonly Token[], vocabulary: ReadonlySet<string>): Set<number> {
+  const out = new Set<number>();
+  if (vocabulary.size === 0) return out;
+  tokens.forEach((t, i) => {
+    if (t.kind !== "word" || t.norm !== "com") return;
+    for (let a = Math.max(0, i - COM_WINDOW); a < i; a++) {
+      for (let b = i + 1; b <= Math.min(tokens.length - 1, i + COM_WINDOW); b++) {
+        const janela = tokens.slice(a, b + 1);
+        if (janela.some((x) => x.kind !== "word")) continue;
+        if (vocabulary.has(normalizeFoodText(janela.map((x) => x.raw).join(" ")))) out.add(i);
+      }
+    }
+  });
+  return out;
+}
+
+function isSeparator(
+  tokens: readonly Token[],
+  i: number,
+  protectedIdx: ReadonlySet<number>,
+): boolean {
+  const t = tokens[i];
+  if (!t) return false;
   if (t.kind === "sep") return true;
   if (t.kind !== "word" || !SEPARATOR_WORDS.has(t.norm)) return false;
-  // "café com leite" é uma coisa só.
-  if (t.norm === "com" && prev?.norm === "cafe" && next?.norm === "leite") return false;
+  // "café com leite" é uma coisa só; "pizza de frango com catupiry" também (nome conhecido).
+  if (t.norm === "com" && tokens[i - 1]?.norm === "cafe" && tokens[i + 1]?.norm === "leite")
+    return false;
+  if (protectedIdx.has(i)) return false;
   return true;
 }
 
@@ -54,7 +85,11 @@ function startsNewNumber(t: Token): boolean {
 }
 
 /** Lê um item a partir de `start`; `next` é o primeiro token que não é dele (sempre > `start`). */
-function parseItem(tokens: readonly Token[], start: number): { draft: Draft; next: number } {
+function parseItem(
+  tokens: readonly Token[],
+  start: number,
+  protectedIdx: ReadonlySet<number>,
+): { draft: Draft; next: number } {
   const draft: Draft = { declared: false, nameTokens: [] };
   let i = start;
 
@@ -112,13 +147,13 @@ function parseItem(tokens: readonly Token[], start: number): { draft: Draft; nex
       draft.unidade !== "g" &&
       draft.unidade !== "ml" &&
       isHalf(tokens[i + 1]) &&
-      isEndOfItem(tokens, i + 2)
+      isEndOfItem(tokens, i + 2, protectedIdx)
     ) {
       draft.quantidade += 0.5;
       i += 2;
       break;
     }
-    if (isSeparator(t, tokens[i - 1], tokens[i + 1])) break;
+    if (isSeparator(tokens, i, protectedIdx)) break;
     if (startsNewNumber(t)) {
       if (draft.declared) break;
       // "arroz 200 gramas": quantidade depois do nome.
@@ -151,9 +186,12 @@ function isHalf(t: Token | undefined): boolean {
 }
 
 /** Em `i` o item acaba: fim da frase ou um separador. */
-function isEndOfItem(tokens: readonly Token[], i: number): boolean {
-  const t = tokens[i];
-  return t === undefined || isSeparator(t, tokens[i - 1], tokens[i + 1]);
+function isEndOfItem(
+  tokens: readonly Token[],
+  i: number,
+  protectedIdx: ReadonlySet<number>,
+): boolean {
+  return tokens[i] === undefined || isSeparator(tokens, i, protectedIdx);
 }
 
 function cleanName(nameTokens: readonly Token[]): string {
@@ -189,16 +227,16 @@ export function createRuleExtractor(options: RuleExtractorOptions = {}): ItemExt
         }
       }
       const base = refeicao ? { refeicao } : {};
+      const protegidos = protectedCom(tokens, vocabulary);
 
       const items: ExtractedItem[] = [];
       let i = 0;
       while (i < tokens.length) {
-        const t = tokens[i];
-        if (t && isSeparator(t, tokens[i - 1], tokens[i + 1])) {
+        if (isSeparator(tokens, i, protegidos)) {
           i++;
           continue;
         }
-        const { draft, next } = parseItem(tokens, i);
+        const { draft, next } = parseItem(tokens, i, protegidos);
         i = next;
         const nome = cleanName(draft.nameTokens);
         if (nome.length === 0) continue;

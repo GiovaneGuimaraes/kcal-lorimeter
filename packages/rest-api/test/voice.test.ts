@@ -12,10 +12,10 @@ import { ANA, postJson, TEST_SECRET } from "./helpers";
 
 const BRUNO = { email: "bruno@exemplo.com", nome: "Bruno Teste", senha: "senha-do-bruno-123" };
 
-/** Itens da frase inventada "200 g de arroz, 100 g de frango empanado e 1 xyz". */
+/** Itens da frase inventada "200 g de arroz, 100 g de frango frito e 1 xyz". */
 const TRES_ITENS: ExtractedItem[] = [
   { alimento: "arroz", quantidade: 200, unidade: "g" },
-  { alimento: "frango empanado", quantidade: 100, unidade: "g" },
+  { alimento: "frango frito", quantidade: 100, unidade: "g" },
   { alimento: "xyz", quantidade: 1, unidade: "unidade" },
 ];
 
@@ -57,7 +57,7 @@ describe("/voice", () => {
 
   const comFakes = (over: Partial<VoiceProviders> = {}) =>
     montar({
-      transcriber: createFakeTranscriber("200 g de arroz, 100 g de frango empanado e 1 xyz"),
+      transcriber: createFakeTranscriber("200 g de arroz, 100 g de frango frito e 1 xyz"),
       extractor: fakeExtractor(),
       ...over,
     });
@@ -86,7 +86,7 @@ describe("/voice", () => {
       const res = await enviarAudio(formComAudio());
       expect(res.status).toBe(200);
       const review = VoiceReviewSchema.parse(await res.json());
-      expect(review.transcricao).toBe("200 g de arroz, 100 g de frango empanado e 1 xyz");
+      expect(review.transcricao).toBe("200 g de arroz, 100 g de frango frito e 1 xyz");
       expect(review.itens.map((i) => i.match.kind)).toEqual(["exact", "candidates", "none"]);
       expect(review.itens[0]?.gramas).toBe(200);
       const [arroz, frango, xyz] = review.itens;
@@ -254,10 +254,10 @@ describe("/voice", () => {
   describe("POST /voice/text", () => {
     it("com extractor e sem STT → 200 VoiceReview, origem texto", async () => {
       await comFakes({ transcriber: null });
-      const res = await enviarTexto({ texto: "  200 g de arroz, frango empanado e xyz " });
+      const res = await enviarTexto({ texto: "  200 g de arroz, frango frito e xyz " });
       expect(res.status).toBe(200);
       const review = VoiceReviewSchema.parse(await res.json());
-      expect(review.transcricao).toBe("200 g de arroz, frango empanado e xyz");
+      expect(review.transcricao).toBe("200 g de arroz, frango frito e xyz");
       expect(review.itens).toHaveLength(3);
       expect(logs()[0]?.extracaoJson).toEqual({ origem: "texto", itens: TRES_ITENS });
     });

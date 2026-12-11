@@ -54,10 +54,10 @@ export function fakeExtractor(itens: ExtractedItem[]): ItemExtractor & { textos:
   };
 }
 
-/** Itens da frase inventada "200 g de arroz, 100 g de frango empanado e 1 xyz". */
+/** Itens da frase inventada "200 g de arroz, 100 g de frango frito e 1 xyz". */
 export const TRES_ITENS: ExtractedItem[] = [
   { alimento: "arroz", quantidade: 200, unidade: "g", refeicao: "almoco" },
-  { alimento: "frango empanado", quantidade: 100, unidade: "g" },
+  { alimento: "frango frito", quantidade: 100, unidade: "g" },
   { alimento: "xyz", quantidade: 1, unidade: "unidade" },
 ];
 

@@ -29,7 +29,7 @@ export const SPIKE_FOODS = [
     kcal100g: 56,
     proteina100g: 0.3,
     carbo100g: 15.2,
-    gordura100g: 0.4,
+    gordura100g: 0,
     fonte: "TACO 4ª ed. — Maçã, Fuji, com casca, crua",
   },
 ] as const;

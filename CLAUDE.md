@@ -77,7 +77,7 @@ testes em `test/`. Dependência entre packages com `workspace:*`; os packages ex
 - `packages/llm` — extração de itens com **Claude Haiku 5.5** (`claude-haiku-5-5`) via
   `@anthropic-ai/sdk`, saída estruturada validada por schema Zod. O LLM devolve só
   `{alimento, quantidade, unidade, refeicao?}`.
-- **Alimentos padrão**: fonte **TACO** (Unicamp) para in natura e preparados; industrializado
+- **Alimentos padrão** (268; origem, licenças e método em [`packages/db/FONTES.md`](packages/db/FONTES.md)): fonte **TACO** (Unicamp) para in natura e preparados; **TBCA não pode ser usada** (licença paga); industrializado
   genérico (whey, pasta de amendoim) com fonte "rótulo médio".
 
 Módulos previstos: `auth-core`, `foods-core` (base + casamento por nome), `nutrition-core`
